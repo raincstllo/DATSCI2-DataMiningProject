@@ -36,6 +36,7 @@ import { RevenueDetails } from './revenue-details';
         <app-run-panel
           type="retention"
           idPrefix="run-retention"
+          heading="Run retention analysis"
           [headingLevel]="3"
           description="Loads the visit records, cleans them with PySpark, builds recency, frequency and spend features per patient, then runs K-Means. Takes 1 to 2 minutes."
         />
@@ -49,6 +50,7 @@ import { RevenueDetails } from './revenue-details';
         <app-run-panel
           type="revenue"
           idPrefix="run-revenue"
+          heading="Run revenue analysis"
           [headingLevel]="3"
           description="Loads the visit records, cleans them with PySpark, builds monthly totals and lag features, trains and tests the forecast model, then runs Apriori. Takes 2 to 3 minutes."
         />
