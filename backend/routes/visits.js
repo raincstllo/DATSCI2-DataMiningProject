@@ -5,6 +5,8 @@ const Visit = require('../models/visit');
 const { nextId } = require('../models/counter');
 const { SERVICES, VISIT_ID } = require('../constants/records');
 const { visitInput, intParam, escapeRegex, todayInManila } = require('../validation');
+const attachmentRoutes = require('./attachments');
+const attachments = require('../services/attachments');
 
 const router = express.Router();
 
@@ -119,8 +121,12 @@ router.get('/', async (req, res, next) => {
       { _id: 0, patient_id: 1, name: 1 },
     ).lean();
     const byId = new Map(patients.map((p) => [p.patient_id, p]));
+    const files = await attachments.summaryForVisits(visits.map((v) => v.visit_id));
     res.json({
-      items: visits.map((v) => toVisit(v, byId.get(v.patient_id) ?? null)),
+      items: visits.map((v) => ({
+        ...toVisit(v, byId.get(v.patient_id) ?? null),
+        attachments: files.get(v.visit_id) ?? null,
+      })),
       total,
       page,
       pageSize,
@@ -171,11 +177,14 @@ router.delete('/:id', validId, async (req, res, next) => {
   try {
     const deleted = await Visit.deleteOne({ visit_id: req.params.id });
     if (!deleted.deletedCount) return res.status(404).json({ error: 'Visit not found' });
+    await attachments.removeAllForVisit(req.params.id);
     res.status(204).end();
   } catch (err) {
     next(err);
   }
 });
+
+router.use('/:id/attachments', validId, attachmentRoutes);
 
 module.exports = router;
 module.exports.toVisit = toVisit;

@@ -31,6 +31,29 @@ export interface Visit {
   date_visited: string;
   services: ServiceLine[];
   total_fee: number;
+  /** Only on the visit list: attachment count and cover, or null when there are none. */
+  attachments?: AttachmentSummary | null;
+}
+
+export interface AttachmentSummary {
+  count: number;
+  cover: {
+    id: string;
+    content_type: Attachment['content_type'];
+    caption: string;
+    has_thumb: boolean;
+  };
+}
+
+/** A photo or document attached to a visit. */
+export interface Attachment {
+  id: string;
+  visit_id: string;
+  filename: string;
+  content_type: 'image/jpeg' | 'image/png' | 'application/pdf';
+  size: number;
+  caption: string;
+  uploaded_at: string;
 }
 
 export interface PatientDetail extends Patient {

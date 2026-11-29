@@ -1,0 +1,152 @@
+<section class="record-cell attachments" aria-labelledby="attachments-title">
+  <h2 id="attachments-title">Attachments</h2>
+  <p class="hint">
+    X-rays, photos or documents for this visit. JPEG, PNG or PDF, up to 10 MB each.
+  </p>
+
+  <form class="attach-form" (submit)="upload($event)" novalidate>
+    <div class="field f-file">
+      <label for="attach-file">File</label>
+      <input
+        #fileInput
+        id="attach-file"
+        type="file"
+        accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+        (change)="clearFileError()"
+        [attr.aria-invalid]="!!errors()['file']"
+        [attr.aria-describedby]="errors()['file'] ? 'attach-file-error' : null"
+      />
+      @if (errors()['file']; as msg) {
+        <p class="field-error" id="attach-file-error">{{ msg }}</p>
+      }
+    </div>
+    <div class="field f-caption">
+      <label for="attach-caption">Caption (optional)</label>
+      <input
+        id="attach-caption"
+        type="text"
+        autocomplete="off"
+        [maxLength]="maxCaption"
+        [value]="caption()"
+        (input)="caption.set($any($event.target).value)"
+        [attr.aria-invalid]="!!errors()['caption']"
+        [attr.aria-describedby]="
+          'attach-caption-hint' + (errors()['caption'] ? ' attach-caption-error' : '')
+        "
+      />
+      <p class="hint" id="attach-caption-hint">e.g. Periapical X-ray, upper left molars</p>
+      @if (errors()['caption']; as msg) {
+        <p class="field-error" id="attach-caption-error">{{ msg }}</p>
+      }
+    </div>
+    <div class="f-submit">
+      <button type="submit" class="btn" [disabled]="uploading()">
+        {{ uploading() ? 'Uploading…' : 'Attach file' }}
+      </button>
+    </div>
+  </form>
+
+  <p class="visually-hidden" role="status">{{ status() }}</p>
+
+  @if (loading()) {
+    <p class="muted">Loading attachments…</p>
+  } @else if (loadError(); as message) {
+    <p class="field-error" role="alert">{{ message }}</p>
+  } @else if (!items().length) {
+    <p class="muted">No attachments yet.</p>
+  } @else {
+    <p class="muted count">{{ items().length }} of {{ maxFiles }} attachments</p>
+    <ul class="gallery">
+      @for (a of items(); track a.id; let i = $index) {
+        <li class="item">
+          <button
+            type="button"
+            class="thumb"
+            (click)="open(a)"
+            [disabled]="!urls()[a.id]"
+            [attr.aria-label]="
+              (isImage(a) ? 'View larger: ' : 'Open PDF in a new tab: ') + label(a, i)
+            "
+          >
+            @if (isImage(a) && urls()[a.id]) {
+              <img [src]="urls()[a.id]" alt="" />
+            } @else if (!isImage(a)) {
+              <span class="pdf-tile" aria-hidden="true">PDF</span>
+            } @else {
+              <span class="muted">Loading…</span>
+            }
+          </button>
+
+          @if (editing() === a.id) {
+            <form class="caption-edit" (submit)="saveCaption($event, a)" novalidate>
+              <div class="field">
+                <label [for]="'caption-' + a.id">Caption</label>
+                <input
+                  [id]="'caption-' + a.id"
+                  type="text"
+                  autocomplete="off"
+                  [maxLength]="maxCaption"
+                  [value]="editText()"
+                  (input)="editText.set($any($event.target).value)"
+                  (keydown.escape)="cancelEdit(a)"
+                  [attr.aria-invalid]="!!editError()"
+                  [attr.aria-describedby]="editError() ? 'caption-error-' + a.id : null"
+                />
+                @if (editError(); as msg) {
+                  <p class="field-error" [id]="'caption-error-' + a.id">{{ msg }}</p>
+                }
+              </div>
+              <div class="item-actions">
+                <button type="submit" class="btn btn-small">Save</button>
+                <button type="button" class="btn btn-secondary btn-small" (click)="cancelEdit(a)">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          } @else {
+            <p class="caption">{{ a.caption || 'No caption' }}</p>
+            <p class="meta muted">
+              {{ isImage(a) ? 'Image' : 'PDF' }} · {{ size(a.size) }} · added
+              {{ uploadedOn(a.uploaded_at) }}
+            </p>
+            <div class="item-actions">
+              <button
+                type="button"
+                class="btn btn-secondary btn-small"
+                [id]="'edit-' + a.id"
+                (click)="startEdit(a)"
+              >
+                Edit caption <span class="visually-hidden">for {{ label(a, i) }}</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-small" (click)="remove(a)">
+                Delete <span class="visually-hidden">{{ label(a, i) }}</span>
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <dialog #viewer class="viewer" aria-labelledby="viewer-title">
+    @if (viewing(); as a) {
+      <div class="viewer-head">
+        <h2 id="viewer-title">{{ a.caption || a.filename }}</h2>
+        <button type="button" class="btn btn-secondary" (click)="closeViewer()" autofocus>
+          Close
+        </button>
+      </div>
+      <img [src]="urls()[a.id]" [alt]="a.caption || 'Attachment ' + a.filename" />
+    }
+  </dialog>
+
+  <app-confirm-dialog
+    heading="Delete this attachment?"
+    [message]="
+      '“' +
+      (deleteTarget()?.caption || deleteTarget()?.filename || '') +
+      '” will be removed from this visit. This cannot be undone.'
+    "
+    confirmLabel="Delete attachment"
+  />
+</section>

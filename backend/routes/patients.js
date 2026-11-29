@@ -6,6 +6,7 @@ const { nextId } = require('../models/counter');
 const { PATIENT_ID } = require('../constants/records');
 const { patientInput, intParam, escapeRegex } = require('../validation');
 const { toVisit } = require('./visits');
+const attachments = require('../services/attachments');
 
 const router = express.Router();
 
@@ -99,7 +100,11 @@ router.get('/:id', validId, async (req, res, next) => {
     const visits = await Visit.find({ patient_id: req.params.id })
       .sort({ date_visited: -1, visit_id: -1 })
       .lean();
-    res.json({ ...patient, visits: visits.map((v) => toVisit(v)) });
+    const files = await attachments.summaryForVisits(visits.map((v) => v.visit_id));
+    res.json({
+      ...patient,
+      visits: visits.map((v) => ({ ...toVisit(v), attachments: files.get(v.visit_id) ?? null })),
+    });
   } catch (err) {
     next(err);
   }
