@@ -26,8 +26,40 @@
   min-height: 3rem;
 }
 
+/* The browser's "Choose file" button, restyled to match .btn-secondary. */
 .field input[type='file'] {
-  padding: 0.625rem 0.75rem;
+  display: flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.field input[type='file']::file-selector-button {
+  min-height: 2.375rem;
+  margin-right: 0.75rem;
+  padding: 0.25rem 1rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.field input[type='file']:hover::file-selector-button {
+  background: var(--info-bg);
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field input[type='file']::file-selector-button {
+    transition: none;
+  }
 }
 
 .count {
