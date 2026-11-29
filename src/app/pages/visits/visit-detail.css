@@ -1,0 +1,93 @@
+/* A single visit on the shared record card (styles.css). */
+:host {
+  display: block;
+}
+
+.back {
+  margin: 0 0 0.75rem;
+}
+
+.back a {
+  display: inline-block;
+  min-height: 1.5rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+}
+
+.record-date .tag {
+  margin-left: 0.5rem;
+}
+
+.facts-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem 2.5rem;
+  margin: 0;
+  padding: 1.25rem 1.75rem;
+}
+
+.facts-list div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.facts-list dt {
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.facts-list dd {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.patient-link {
+  display: inline-block;
+  min-height: 1.5rem;
+  font-weight: 700;
+}
+
+.call-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.call-btn:hover {
+  background: var(--tint);
+}
+
+.services {
+  border-top: 1.5px solid var(--rule);
+}
+
+.services h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+tfoot th,
+tfoot td {
+  border-top: 1.5px solid var(--rule);
+  font-weight: 700;
+}
+
+.total {
+  font-size: 1.125rem;
+}
+
+@media (max-width: 40rem) {
+  .facts-list {
+    padding: 1rem;
+  }
+}

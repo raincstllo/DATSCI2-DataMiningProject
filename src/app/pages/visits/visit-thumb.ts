@@ -5,13 +5,13 @@ import { RecordsService } from '../../core/records.service';
 
 /**
  * Small cover image for a visit row, with a "+N" badge for the other attachments.
- * Links to the visit's edit page, where all attachments are shown.
+ * Links to the visit's page, where all attachments are shown.
  */
 @Component({
   selector: 'app-visit-thumb',
   imports: [RouterLink],
   template: `
-    <a class="thumb" [routerLink]="['/visits', visitId(), 'edit']" [attr.aria-label]="label()">
+    <a class="thumb" [routerLink]="['/visits', visitId()]" [attr.aria-label]="label()">
       @if (isPdf()) {
         <span class="pdf" aria-hidden="true">PDF</span>
       } @else if (url(); as src) {
@@ -80,7 +80,9 @@ export class VisitThumb implements OnInit {
   );
   protected readonly label = computed(() => {
     const n = this.summary().count;
-    return `${n} attachment${n === 1 ? '' : 's'}, open visit ${this.visitId()}`;
+    const name = `${n} attachment${n === 1 ? '' : 's'}, open visit ${this.visitId()}`;
+    // Starts with the visible badge text so speech users can say what they see (WCAG 2.5.3).
+    return n > 1 ? `+${n - 1} more, ${name}` : name;
   });
 
   constructor() {

@@ -7,7 +7,6 @@ import { formatPeso, formatPhone, todayIso } from '../../core/format';
 import { PatientListItem, Visit } from '../../core/records.models';
 import { readApiError, RecordsService } from '../../core/records.service';
 import { ToothStrip } from '../../shared/tooth-strip';
-import { VisitAttachments } from './visit-attachments';
 
 type ServiceRow = FormGroup<{
   nature_of_visit: FormControl<string>;
@@ -19,7 +18,7 @@ const TOOTH = /^([1-9]|[12]\d|3[0-2]|[A-T])$/;
 
 @Component({
   selector: 'app-visit-form',
-  imports: [ReactiveFormsModule, RouterLink, ToothStrip, VisitAttachments],
+  imports: [ReactiveFormsModule, RouterLink, ToothStrip],
   templateUrl: './visit-form.html',
   styleUrl: './visit-form.css',
 })
@@ -189,7 +188,7 @@ export class VisitForm implements OnInit {
     request.subscribe({
       next: (v) => {
         this.flash.show(`Visit ${v.visit_id} for ${v.patient_name ?? v.patient_id} saved (${formatPeso(v.total_fee)}).`);
-        this.router.navigate(['/patients', v.patient_id]);
+        this.router.navigate(['/visits', v.visit_id]);
       },
       error: (err: unknown) => {
         this.saving.set(false);

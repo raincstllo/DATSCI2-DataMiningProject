@@ -28,6 +28,8 @@ export interface Visit {
   visit_id: string;
   patient_id: string;
   patient_name?: string | null;
+  /** Only on a single visit (GET /api/visits/:id). */
+  patient_contact?: string | null;
   date_visited: string;
   services: ServiceLine[];
   total_fee: number;

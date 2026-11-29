@@ -1,5 +1,7 @@
 import { Component, ElementRef, input, viewChild } from '@angular/core';
 
+let nextId = 0;
+
 /**
  * Accessible confirm dialog built on the native <dialog> element (focus is trapped and
  * Escape cancels). Usage: `if (await dialog.ask()) { ... }`.
@@ -7,12 +9,22 @@ import { Component, ElementRef, input, viewChild } from '@angular/core';
 @Component({
   selector: 'app-confirm-dialog',
   template: `
-    <dialog #dialog class="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text" (close)="onClose()">
-      <h2 id="confirm-title">{{ heading() }}</h2>
-      <p id="confirm-text">{{ message() }}</p>
+    <dialog
+      #dialog
+      class="confirm"
+      [attr.aria-labelledby]="uid + '-title'"
+      [attr.aria-describedby]="uid + '-text'"
+      (close)="onClose()"
+    >
+      <h2 [id]="uid + '-title'">{{ heading() }}</h2>
+      <p [id]="uid + '-text'">{{ message() }}</p>
       <div class="actions">
-        <button type="button" class="btn btn-secondary" (click)="finish(false)" autofocus>Cancel</button>
-        <button type="button" class="btn btn-danger" (click)="finish(true)">{{ confirmLabel() }}</button>
+        <button type="button" class="btn btn-secondary" (click)="finish(false)" autofocus>
+          Cancel
+        </button>
+        <button type="button" class="btn btn-danger" (click)="finish(true)">
+          {{ confirmLabel() }}
+        </button>
       </div>
     </dialog>
   `,
@@ -21,6 +33,9 @@ export class ConfirmDialog {
   readonly heading = input('Are you sure?');
   readonly message = input('');
   readonly confirmLabel = input('Delete');
+
+  /** Keeps ids unique when a page has more than one dialog. */
+  protected readonly uid = `confirm-${++nextId}`;
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private resolve: ((ok: boolean) => void) | null = null;

@@ -83,7 +83,7 @@
                 <th scope="col">Visit ID</th>
                 <th scope="col">Services</th>
                 <th scope="col" class="num">Total</th>
-                <th scope="col">Attachments</th>
+                <th scope="col">Files</th>
                 <th scope="col"><span class="visually-hidden">Actions</span></th>
               </tr>
             </thead>
@@ -96,7 +96,7 @@
                       <span class="tag tag-warning">Future date, not used in analysis</span>
                     }
                   </th>
-                  <td>{{ v.visit_id }}</td>
+                  <td><a [routerLink]="['/visits', v.visit_id]">{{ v.visit_id }}</a></td>
                   <td class="cell-wrap">{{ serviceText(v) }}</td>
                   <td class="num">{{ peso(v.total_fee) }}</td>
                   <td class="cell-thumb">
@@ -122,7 +122,7 @@
             <li class="row">
               <div class="row-top">
                 <span class="row-name">{{ date(v.date_visited) }}</span>
-                <span class="row-id">{{ v.visit_id }}</span>
+                <a class="row-id" [routerLink]="['/visits', v.visit_id]">{{ v.visit_id }}</a>
               </div>
               @if (v.date_visited > today) {
                 <p class="row-meta"><span class="tag tag-warning">Future date, not used in analysis</span></p>

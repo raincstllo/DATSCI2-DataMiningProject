@@ -60,7 +60,7 @@
                 <th scope="col">Services</th>
                 <th scope="col" class="num">Total</th>
                 <th scope="col">Visit ID</th>
-                <th scope="col">Attachments</th>
+                <th scope="col">Files</th>
                 <th scope="col"><span class="visually-hidden">Actions</span></th>
               </tr>
             </thead>
@@ -78,7 +78,7 @@
                   </td>
                   <td class="cell-wrap">{{ serviceText(v) }}</td>
                   <td class="num">{{ peso(v.total_fee) }}</td>
-                  <td>{{ v.visit_id }}</td>
+                  <td><a [routerLink]="['/visits', v.visit_id]">{{ v.visit_id }}</a></td>
                   <td class="cell-thumb">
                     @if (v.attachments; as a) {
                       <app-visit-thumb [visitId]="v.visit_id" [summary]="a" />
@@ -117,7 +117,9 @@
                 <a [routerLink]="['/patients', v.patient_id]">{{ v.patient_name ?? v.patient_id }}</a>
               </p>
               <p class="visit-services">{{ serviceText(v) }}</p>
-              <p class="visit-id">Visit {{ v.visit_id }}</p>
+              <p class="visit-id">
+                <a [routerLink]="['/visits', v.visit_id]">Visit {{ v.visit_id }}</a>
+              </p>
               @if (v.attachments; as a) {
                 <app-visit-thumb class="visit-thumb" [visitId]="v.visit_id" [summary]="a" />
               }
