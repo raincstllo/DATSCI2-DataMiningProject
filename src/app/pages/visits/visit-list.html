@@ -70,7 +70,10 @@
                   <th scope="row">
                     {{ date(v.date_visited) }}
                     @if (v.date_visited > today) {
-                      <span class="tag tag-warning">Future date, not used in analysis</span>
+                      <!-- Short label keeps the table narrow; the full meaning is read out and shown on the visit page. -->
+                      <span class="tag tag-warning"
+                        >Future date<span class="visually-hidden">, not used in analysis</span></span
+                      >
                     }
                   </th>
                   <td>
