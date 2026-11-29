@@ -185,5 +185,9 @@
         </div>
       </div>
     </form>
+
+    @if (id) {
+      <app-visit-attachments [visitId]="id" />
+    }
   }
 </div>

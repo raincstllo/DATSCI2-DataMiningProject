@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 import {
+  Attachment,
   FieldErrors,
   Page,
   Patient,
@@ -86,5 +87,37 @@ export class RecordsService {
 
   deleteVisit(id: string): Observable<void> {
     return this.http.delete<void>(`/api/visits/${encodeURIComponent(id)}`);
+  }
+
+  listAttachments(visitId: string): Observable<Attachment[]> {
+    return this.http.get<Attachment[]>(this.attachmentsUrl(visitId));
+  }
+
+  uploadAttachment(visitId: string, file: File, caption: string): Observable<Attachment> {
+    const body = new FormData();
+    body.append('caption', caption);
+    body.append('file', file);
+    return this.http.post<Attachment>(this.attachmentsUrl(visitId), body);
+  }
+
+  /** The file itself; fetched as a blob so the login token is sent with it. */
+  attachmentFile(visitId: string, id: string): Observable<Blob> {
+    return this.http.get(`${this.attachmentsUrl(visitId)}/${encodeURIComponent(id)}`, {
+      responseType: 'blob',
+    });
+  }
+
+  updateAttachmentCaption(visitId: string, id: string, caption: string): Observable<Attachment> {
+    return this.http.patch<Attachment>(`${this.attachmentsUrl(visitId)}/${encodeURIComponent(id)}`, {
+      caption,
+    });
+  }
+
+  deleteAttachment(visitId: string, id: string): Observable<void> {
+    return this.http.delete<void>(`${this.attachmentsUrl(visitId)}/${encodeURIComponent(id)}`);
+  }
+
+  private attachmentsUrl(visitId: string): string {
+    return `/api/visits/${encodeURIComponent(visitId)}/attachments`;
   }
 }

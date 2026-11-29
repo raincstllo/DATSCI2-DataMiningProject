@@ -33,6 +33,17 @@ export interface Visit {
   total_fee: number;
 }
 
+/** A photo or document attached to a visit. */
+export interface Attachment {
+  id: string;
+  visit_id: string;
+  filename: string;
+  content_type: 'image/jpeg' | 'image/png' | 'application/pdf';
+  size: number;
+  caption: string;
+  uploaded_at: string;
+}
+
 export interface PatientDetail extends Patient {
   visits: Visit[];
 }

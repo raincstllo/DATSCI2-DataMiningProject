@@ -7,6 +7,7 @@ import { formatPeso, formatPhone, todayIso } from '../../core/format';
 import { PatientListItem, Visit } from '../../core/records.models';
 import { readApiError, RecordsService } from '../../core/records.service';
 import { ToothStrip } from '../../shared/tooth-strip';
+import { VisitAttachments } from './visit-attachments';
 
 type ServiceRow = FormGroup<{
   nature_of_visit: FormControl<string>;
@@ -18,7 +19,7 @@ const TOOTH = /^([1-9]|[12]\d|3[0-2]|[A-T])$/;
 
 @Component({
   selector: 'app-visit-form',
-  imports: [ReactiveFormsModule, RouterLink, ToothStrip],
+  imports: [ReactiveFormsModule, RouterLink, ToothStrip, VisitAttachments],
   templateUrl: './visit-form.html',
   styleUrl: './visit-form.css',
 })
