@@ -107,9 +107,15 @@
                     }
                   </td>
                   <td>
-                    <a class="btn btn-secondary btn-small" [routerLink]="['/visits', v.visit_id, 'edit']"
-                      >Edit <span class="visually-hidden">visit {{ v.visit_id }}</span></a
-                    >
+                    <div class="actions row-actions">
+                      <a class="btn btn-secondary btn-small" [routerLink]="['/visits', v.visit_id]">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                        View <span class="visually-hidden">visit {{ v.visit_id }}</span>
+                      </a>
+                      <a class="btn btn-secondary btn-small" [routerLink]="['/visits', v.visit_id, 'edit']"
+                        >Edit <span class="visually-hidden">visit {{ v.visit_id }}</span></a
+                      >
+                    </div>
                   </td>
                 </tr>
               }
@@ -133,9 +139,15 @@
               }
               <div class="row-foot">
                 <span class="row-total">{{ peso(v.total_fee) }}</span>
-                <a class="btn btn-secondary" [routerLink]="['/visits', v.visit_id, 'edit']"
-                  >Edit <span class="visually-hidden">visit {{ v.visit_id }}</span></a
-                >
+                <span class="row-buttons">
+                  <a class="btn btn-secondary" [routerLink]="['/visits', v.visit_id]">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                    View <span class="visually-hidden">visit {{ v.visit_id }}</span>
+                  </a>
+                  <a class="btn btn-secondary" [routerLink]="['/visits', v.visit_id, 'edit']"
+                    >Edit <span class="visually-hidden">visit {{ v.visit_id }}</span></a
+                  >
+                </span>
               </div>
             </li>
           }

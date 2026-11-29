@@ -87,6 +87,21 @@
   background: var(--tint);
 }
 
+.btn-small .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.row-actions {
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+}
+
+.row-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .history .tag {
   margin-left: 0.5rem;
 }

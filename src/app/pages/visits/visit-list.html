@@ -88,12 +88,13 @@
                   </td>
                   <td>
                     <div class="actions row-actions">
+                      <a class="btn btn-secondary btn-small" [routerLink]="['/visits', v.visit_id]">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                        View <span class="visually-hidden">visit {{ v.visit_id }}</span>
+                      </a>
                       <a class="btn btn-secondary btn-small" [routerLink]="['/visits', v.visit_id, 'edit']"
                         >Edit <span class="visually-hidden">visit {{ v.visit_id }}</span></a
                       >
-                      <button type="button" class="btn btn-secondary btn-small" (click)="remove(v)">
-                        Delete <span class="visually-hidden">visit {{ v.visit_id }}</span>
-                      </button>
                     </div>
                   </td>
                 </tr>
@@ -124,12 +125,13 @@
                 <app-visit-thumb class="visit-thumb" [visitId]="v.visit_id" [summary]="a" />
               }
               <div class="actions visit-actions">
+                <a class="btn btn-secondary" [routerLink]="['/visits', v.visit_id]">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                  View <span class="visually-hidden">visit {{ v.visit_id }}</span>
+                </a>
                 <a class="btn btn-secondary" [routerLink]="['/visits', v.visit_id, 'edit']"
                   >Edit <span class="visually-hidden">visit {{ v.visit_id }}</span></a
                 >
-                <button type="button" class="btn btn-secondary" (click)="remove(v)">
-                  Delete <span class="visually-hidden">visit {{ v.visit_id }}</span>
-                </button>
               </div>
             </li>
           }
@@ -138,6 +140,4 @@
       <app-pager [page]="page()" [total]="d.total" [pageSize]="pageSize" label="Visit list pages" (pageChange)="goTo($event)" />
     }
   </section>
-
-  <app-confirm-dialog heading="Delete this visit?" [message]="deleteMessage()" confirmLabel="Delete visit" />
 </div>

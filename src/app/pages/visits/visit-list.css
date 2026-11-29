@@ -33,12 +33,17 @@
 }
 
 .list-table .cell-wrap {
-  min-width: 14rem;
+  min-width: 10rem;
 }
 
 .list-table .tag {
   display: block;
-  width: max-content;
+  /* Wraps to two lines so the View and Edit buttons stay in view at laptop widths. */
+  width: fit-content;
+  max-width: 10.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius);
+  line-height: 1.35;
   margin-top: 0.25rem;
   white-space: normal;
 }
@@ -50,6 +55,11 @@
 
 .visit-thumb {
   margin-top: 0.25rem;
+}
+
+.btn-small .icon {
+  width: 1rem;
+  height: 1rem;
 }
 
 .row-actions {
