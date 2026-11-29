@@ -40,7 +40,6 @@
   display: block;
   width: max-content;
   margin-top: 0.25rem;
-  white-space: normal;
 }
 
 .list-table .cell-thumb {
@@ -50,6 +49,11 @@
 
 .visit-thumb {
   margin-top: 0.25rem;
+}
+
+.btn-small .icon {
+  width: 1rem;
+  height: 1rem;
 }
 
 .row-actions {

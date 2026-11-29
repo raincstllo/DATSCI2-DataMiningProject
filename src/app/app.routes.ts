@@ -45,6 +45,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/visits/visit-form').then((m) => m.VisitForm),
   },
   {
+    path: 'visits/:id',
+    title: 'Visit | Atiwag Dental Care',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/visits/visit-detail').then((m) => m.VisitDetail),
+  },
+  {
     path: 'visits/:id/edit',
     title: 'Edit visit | Atiwag Dental Care',
     canActivate: [authGuard],

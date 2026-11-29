@@ -151,8 +151,12 @@ router.get('/:id', validId, async (req, res, next) => {
   try {
     const visit = await Visit.findOne({ visit_id: req.params.id }).lean();
     if (!visit) return res.status(404).json({ error: 'Visit not found' });
-    const patient = await Patient.findOne({ patient_id: visit.patient_id }, { _id: 0, name: 1 }).lean();
-    res.json(toVisit(visit, patient));
+    const patient = await Patient.findOne(
+      { patient_id: visit.patient_id },
+      { _id: 0, name: 1, contact_number: 1 },
+    ).lean();
+    // The visit page shows the patient's number so the owner can call them from it.
+    res.json({ ...toVisit(visit, patient), patient_contact: patient?.contact_number ?? null });
   } catch (err) {
     next(err);
   }

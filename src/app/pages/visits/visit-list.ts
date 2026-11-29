@@ -1,10 +1,9 @@
-import { Component, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { formatDate, formatNumber, formatPeso, todayIso } from '../../core/format';
 import { Page, Visit } from '../../core/records.models';
 import { readApiError, RecordsService } from '../../core/records.service';
-import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { Pager } from '../../shared/pager';
 import { ToothStrip } from '../../shared/tooth-strip';
 import { VisitThumb } from './visit-thumb';
@@ -13,7 +12,7 @@ const PAGE_SIZE = 25;
 
 @Component({
   selector: 'app-visit-list',
-  imports: [RouterLink, Pager, ConfirmDialog, ToothStrip, VisitThumb],
+  imports: [RouterLink, Pager, ToothStrip, VisitThumb],
   templateUrl: './visit-list.html',
   styleUrl: './visit-list.css',
 })
@@ -21,7 +20,6 @@ export class VisitList implements OnInit {
   private readonly records = inject(RecordsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly confirm = viewChild(ConfirmDialog);
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly pageSize = PAGE_SIZE;
@@ -38,7 +36,6 @@ export class VisitList implements OnInit {
   protected readonly data = signal<Page<Visit> | null>(null);
   protected readonly status = signal('Loading visits…');
   protected readonly error = signal<string | null>(null);
-  protected readonly deleteMessage = signal('');
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
@@ -74,21 +71,6 @@ export class VisitList implements OnInit {
     return v.services
       .map((s) => (s.teeth_operated.length ? `${s.nature_of_visit} (${s.teeth_operated.join(', ')})` : s.nature_of_visit))
       .join(', ');
-  }
-
-  protected async remove(v: Visit): Promise<void> {
-    this.deleteMessage.set(
-      `This permanently deletes visit ${v.visit_id} (${formatDate(v.date_visited)}, ` +
-        `${v.patient_name ?? v.patient_id}, ${formatPeso(v.total_fee)}).`,
-    );
-    if (!(await this.confirm()?.ask())) return;
-    this.records.deleteVisit(v.visit_id).subscribe({
-      next: () => {
-        this.load();
-        this.status.set(`Visit ${v.visit_id} deleted.`);
-      },
-      error: (err: unknown) => this.error.set(readApiError(err, 'The visit could not be deleted.').message),
-    });
   }
 
   private load(): void {

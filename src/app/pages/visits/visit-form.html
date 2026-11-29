@@ -4,7 +4,12 @@
   <div class="record-head">
     <div>
       <h1>{{ id ? 'Edit visit ' + id : 'Log visit' }}</h1>
-      <p class="lead">Choose the patient, set the date, then add each service with its fee.</p>
+      <p class="lead">
+        Choose the patient, set the date, then add each service with its fee.
+        @if (!id) {
+          You can attach X-rays and photos on the visit's page after saving.
+        }
+      </p>
     </div>
   </div>
 
@@ -178,16 +183,16 @@
           <span class="total-value">{{ peso(total()) }}</span>
         </p>
         <div class="actions">
-          <a class="btn btn-secondary" [routerLink]="patient() ? ['/patients', patient()!.patient_id] : ['/visits']">Cancel</a>
+          <a
+            class="btn btn-secondary"
+            [routerLink]="id ? ['/visits', id] : patient() ? ['/patients', patient()!.patient_id] : ['/visits']"
+            >Cancel</a
+          >
           <button type="submit" class="btn" [disabled]="saving()">
             {{ saving() ? 'Saving…' : id ? 'Save changes' : 'Save visit' }}
           </button>
         </div>
       </div>
     </form>
-
-    @if (id) {
-      <app-visit-attachments [visitId]="id" />
-    }
   }
 </div>
