@@ -7,12 +7,13 @@ import { readApiError, RecordsService } from '../../core/records.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { Pager } from '../../shared/pager';
 import { ToothStrip } from '../../shared/tooth-strip';
+import { VisitThumb } from './visit-thumb';
 
 const PAGE_SIZE = 25;
 
 @Component({
   selector: 'app-visit-list',
-  imports: [RouterLink, Pager, ConfirmDialog, ToothStrip],
+  imports: [RouterLink, Pager, ConfirmDialog, ToothStrip, VisitThumb],
   templateUrl: './visit-list.html',
   styleUrl: './visit-list.css',
 })

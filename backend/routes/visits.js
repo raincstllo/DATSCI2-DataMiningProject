@@ -121,8 +121,12 @@ router.get('/', async (req, res, next) => {
       { _id: 0, patient_id: 1, name: 1 },
     ).lean();
     const byId = new Map(patients.map((p) => [p.patient_id, p]));
+    const files = await attachments.summaryForVisits(visits.map((v) => v.visit_id));
     res.json({
-      items: visits.map((v) => toVisit(v, byId.get(v.patient_id) ?? null)),
+      items: visits.map((v) => ({
+        ...toVisit(v, byId.get(v.patient_id) ?? null),
+        attachments: files.get(v.visit_id) ?? null,
+      })),
       total,
       page,
       pageSize,

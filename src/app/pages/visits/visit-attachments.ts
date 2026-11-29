@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { Attachment } from '../../core/records.models';
 import { readApiError, RecordsService } from '../../core/records.service';
+import { makeThumbnail } from '../../core/thumbnail';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -97,7 +98,7 @@ export class VisitAttachments implements OnInit {
 
   // ------------------------------------------------------------ upload
 
-  protected upload(event: Event): void {
+  protected async upload(event: Event): Promise<void> {
     event.preventDefault();
     const file = this.fileInput()?.nativeElement.files?.[0];
     const caption = this.caption().trim();
@@ -121,7 +122,8 @@ export class VisitAttachments implements OnInit {
 
     this.uploading.set(true);
     this.status.set(`Uploading ${file.name}…`);
-    this.records.uploadAttachment(this.visitId(), file, caption).subscribe({
+    const thumb = await makeThumbnail(file);
+    this.records.uploadAttachment(this.visitId(), file, caption, thumb).subscribe({
       next: (a) => {
         this.uploading.set(false);
         this.items.update((list) => [...list, a]);

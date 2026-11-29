@@ -9,8 +9,11 @@ const router = express.Router({ mergeParams: true });
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: files.MAX_FILE_BYTES, files: 1, fields: 1, fieldSize: 2048, parts: 2 },
-}).single('file');
+  limits: { fileSize: files.MAX_FILE_BYTES, files: 2, fields: 1, fieldSize: 2048, parts: 3 },
+}).fields([
+  { name: 'file', maxCount: 1 },
+  { name: 'thumb', maxCount: 1 },
+]);
 
 const OBJECT_ID = /^[0-9a-f]{24}$/;
 const LIMIT_MB = files.MAX_FILE_BYTES / (1024 * 1024);
@@ -69,15 +72,25 @@ router.post('/', receiveFile, async (req, res, next) => {
   try {
     if (!(await requireVisit(req, res))) return;
     const text = caption(req.body?.caption);
-    if (!req.file) throw new ValidationError({ file: 'Choose a file to attach.' });
-    const kind = files.detectType(req.file.buffer);
+    const file = req.files?.file?.[0];
+    if (!file) throw new ValidationError({ file: 'Choose a file to attach.' });
+    const kind = files.detectType(file.buffer);
     if (!kind) throw new ValidationError({ file: 'Only JPEG, PNG or PDF files can be attached.' });
     if ((await files.countForVisit(req.params.id)) >= files.MAX_PER_VISIT) {
       throw new ValidationError({
         file: `A visit can have up to ${files.MAX_PER_VISIT} attachments. Delete one first.`,
       });
     }
-    res.status(201).json(await files.save(req.params.id, req.file, text, kind));
+    // The thumbnail is optional; one that is not a small JPEG is dropped, not an error.
+    const thumbFile = req.files?.thumb?.[0];
+    const thumb =
+      thumbFile &&
+      kind.type !== 'application/pdf' &&
+      thumbFile.size <= files.MAX_THUMB_BYTES &&
+      files.detectType(thumbFile.buffer)?.type === 'image/jpeg'
+        ? thumbFile.buffer
+        : null;
+    res.status(201).json(await files.save(req.params.id, file, text, kind, thumb));
   } catch (err) {
     next(err);
   }
@@ -97,6 +110,17 @@ router.get('/:fileId', validFileId, async (req, res, next) => {
     const stream = await files.openDownload(req.params.fileId);
     stream.once('error', (err) => (res.headersSent ? res.destroy() : next(err)));
     stream.pipe(res);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/:fileId/thumb', validFileId, async (req, res, next) => {
+  try {
+    const thumb = await files.findThumb(req.params.id, req.params.fileId);
+    if (!thumb) return res.status(404).json({ error: 'Thumbnail not found' });
+    res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store' });
+    res.send(Buffer.from(thumb));
   } catch (err) {
     next(err);
   }

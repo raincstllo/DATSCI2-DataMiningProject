@@ -43,6 +43,15 @@
   white-space: normal;
 }
 
+.list-table .cell-thumb {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.visit-thumb {
+  margin-top: 0.25rem;
+}
+
 .row-actions {
   flex-wrap: nowrap;
   gap: 0.5rem;

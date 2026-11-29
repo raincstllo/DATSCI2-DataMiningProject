@@ -7,6 +7,9 @@ const BUCKET = 'attachments';
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_PER_VISIT = 20;
 const MAX_CAPTION = 200;
+// Small JPEG made in the browser at upload time, so lists don't load full-size images.
+const MAX_THUMB_BYTES = 64 * 1024;
+const NO_THUMB = { projection: { 'metadata.thumb': 0 } };
 
 // The type is decided from the file's first bytes, never from the name or the browser's claim.
 const SIGNATURES = [
@@ -57,7 +60,10 @@ function toAttachment(file) {
 
 async function listForVisit(visitId) {
   const b = await getBucket();
-  const files = await b.find({ 'metadata.visit_id': visitId }).sort({ uploadDate: 1 }).toArray();
+  const files = await b
+    .find({ 'metadata.visit_id': visitId }, NO_THUMB)
+    .sort({ uploadDate: 1 })
+    .toArray();
   return files.map(toAttachment);
 }
 
@@ -68,26 +74,89 @@ async function countForVisit(visitId) {
     .countDocuments({ 'metadata.visit_id': visitId });
 }
 
-async function save(visitId, { buffer, originalname }, caption, kind) {
+async function save(visitId, { buffer, originalname }, caption, kind, thumb) {
   const b = await getBucket();
   const upload = b.openUploadStream(safeName(originalname, kind.ext), {
-    metadata: { visit_id: visitId, caption, content_type: kind.type },
+    metadata: {
+      visit_id: visitId,
+      caption,
+      content_type: kind.type,
+      ...(thumb ? { thumb } : {}),
+    },
   });
   await new Promise((resolve, reject) => {
     upload.once('finish', resolve);
     upload.once('error', reject);
     upload.end(buffer);
   });
-  const [file] = await b.find({ _id: upload.id }).toArray();
+  const [file] = await b.find({ _id: upload.id }, NO_THUMB).toArray();
   return toAttachment(file);
 }
 
 async function findOne(visitId, id) {
   const b = await getBucket();
   const [file] = await b
-    .find({ _id: new mongoose.Types.ObjectId(id), 'metadata.visit_id': visitId })
+    .find({ _id: new mongoose.Types.ObjectId(id), 'metadata.visit_id': visitId }, NO_THUMB)
     .toArray();
   return file ?? null;
+}
+
+/** The stored thumbnail bytes, or null when the file has none. */
+async function findThumb(visitId, id) {
+  await getBucket();
+  const file = await mongoose.connection.db
+    .collection(`${BUCKET}.files`)
+    .findOne(
+      { _id: new mongoose.Types.ObjectId(id), 'metadata.visit_id': visitId },
+      { projection: { 'metadata.thumb': 1 } },
+    );
+  return file?.metadata?.thumb?.buffer ?? null;
+}
+
+/**
+ * Per visit: how many attachments it has and which one to show as its cover
+ * (the first image, else the first file).
+ */
+async function summaryForVisits(visitIds) {
+  if (!visitIds.length) return new Map();
+  await getBucket();
+  const rows = await mongoose.connection.db
+    .collection(`${BUCKET}.files`)
+    .aggregate([
+      { $match: { 'metadata.visit_id': { $in: visitIds } } },
+      { $sort: { uploadDate: 1 } },
+      {
+        $group: {
+          _id: '$metadata.visit_id',
+          files: {
+            $push: {
+              id: '$_id',
+              type: '$metadata.content_type',
+              caption: '$metadata.caption',
+              has_thumb: { $ne: [{ $type: '$metadata.thumb' }, 'missing'] },
+            },
+          },
+        },
+      },
+    ])
+    .toArray();
+  return new Map(
+    rows.map((r) => {
+      const cover = r.files.find((f) => f.type !== 'application/pdf') ?? r.files[0];
+      return [
+        r._id,
+        {
+          count: r.files.length,
+          cover: {
+            id: cover.id.toHexString(),
+            content_type: cover.type,
+            caption: cover.caption ?? '',
+            has_thumb: cover.has_thumb,
+          },
+        },
+      ];
+    }),
+  );
 }
 
 async function openDownload(id) {
@@ -102,7 +171,7 @@ async function setCaption(visitId, id, caption) {
     .findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(id), 'metadata.visit_id': visitId },
       { $set: { 'metadata.caption': caption } },
-      { returnDocument: 'after' },
+      { returnDocument: 'after', ...NO_THUMB },
     );
   return res ? toAttachment(res) : null;
 }
@@ -124,11 +193,14 @@ module.exports = {
   MAX_FILE_BYTES,
   MAX_PER_VISIT,
   MAX_CAPTION,
+  MAX_THUMB_BYTES,
   detectType,
   listForVisit,
   countForVisit,
   save,
   findOne,
+  findThumb,
+  summaryForVisits,
   openDownload,
   setCaption,
   remove,

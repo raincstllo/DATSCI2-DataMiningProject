@@ -93,16 +93,29 @@ export class RecordsService {
     return this.http.get<Attachment[]>(this.attachmentsUrl(visitId));
   }
 
-  uploadAttachment(visitId: string, file: File, caption: string): Observable<Attachment> {
+  uploadAttachment(
+    visitId: string,
+    file: File,
+    caption: string,
+    thumb: Blob | null,
+  ): Observable<Attachment> {
     const body = new FormData();
     body.append('caption', caption);
     body.append('file', file);
+    if (thumb) body.append('thumb', thumb, 'thumb.jpg');
     return this.http.post<Attachment>(this.attachmentsUrl(visitId), body);
   }
 
   /** The file itself; fetched as a blob so the login token is sent with it. */
   attachmentFile(visitId: string, id: string): Observable<Blob> {
     return this.http.get(`${this.attachmentsUrl(visitId)}/${encodeURIComponent(id)}`, {
+      responseType: 'blob',
+    });
+  }
+
+  /** The small JPEG made at upload time (404 for PDFs and older uploads). */
+  attachmentThumb(visitId: string, id: string): Observable<Blob> {
+    return this.http.get(`${this.attachmentsUrl(visitId)}/${encodeURIComponent(id)}/thumb`, {
       responseType: 'blob',
     });
   }
