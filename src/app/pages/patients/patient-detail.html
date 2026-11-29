@@ -83,6 +83,7 @@
                 <th scope="col">Visit ID</th>
                 <th scope="col">Services</th>
                 <th scope="col" class="num">Total</th>
+                <th scope="col">Attachments</th>
                 <th scope="col"><span class="visually-hidden">Actions</span></th>
               </tr>
             </thead>
@@ -98,6 +99,13 @@
                   <td>{{ v.visit_id }}</td>
                   <td class="cell-wrap">{{ serviceText(v) }}</td>
                   <td class="num">{{ peso(v.total_fee) }}</td>
+                  <td class="cell-thumb">
+                    @if (v.attachments; as a) {
+                      <app-visit-thumb [visitId]="v.visit_id" [summary]="a" />
+                    } @else {
+                      <span class="visually-hidden">None</span>
+                    }
+                  </td>
                   <td>
                     <a class="btn btn-secondary btn-small" [routerLink]="['/visits', v.visit_id, 'edit']"
                       >Edit <span class="visually-hidden">visit {{ v.visit_id }}</span></a
@@ -120,6 +128,9 @@
                 <p class="row-meta"><span class="tag tag-warning">Future date, not used in analysis</span></p>
               }
               <p class="row-meta">{{ serviceText(v) }}</p>
+              @if (v.attachments; as a) {
+                <app-visit-thumb class="row-thumb" [visitId]="v.visit_id" [summary]="a" />
+              }
               <div class="row-foot">
                 <span class="row-total">{{ peso(v.total_fee) }}</span>
                 <a class="btn btn-secondary" [routerLink]="['/visits', v.visit_id, 'edit']"

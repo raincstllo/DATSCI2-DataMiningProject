@@ -143,6 +143,15 @@ a.row-name {
   font-variant-numeric: tabular-nums;
 }
 
+.history .cell-thumb {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.row-thumb {
+  margin-top: 0.25rem;
+}
+
 .row-meta {
   font-size: 0.9375rem;
   color: var(--text-secondary);

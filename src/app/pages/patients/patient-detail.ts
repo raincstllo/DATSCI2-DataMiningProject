@@ -6,10 +6,11 @@ import { PatientDetail as Detail } from '../../core/records.models';
 import { readApiError, RecordsService } from '../../core/records.service';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { ToothStrip } from '../../shared/tooth-strip';
+import { VisitThumb } from '../visits/visit-thumb';
 
 @Component({
   selector: 'app-patient-detail',
-  imports: [RouterLink, ConfirmDialog, ToothStrip],
+  imports: [RouterLink, ConfirmDialog, ToothStrip, VisitThumb],
   templateUrl: './patient-detail.html',
   styleUrl: './patients.css',
 })
