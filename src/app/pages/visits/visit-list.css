@@ -33,12 +33,12 @@
 }
 
 .list-table .cell-wrap {
-  min-width: 10rem;
+  min-width: 14rem;
 }
 
 .list-table .tag {
   display: block;
-  /* Wraps to two lines so the View and Edit buttons stay in view at laptop widths. */
+  /* Wraps so the View button stays in view at laptop widths. */
   width: fit-content;
   max-width: 10.5rem;
   padding: 0.125rem 0.5rem;
