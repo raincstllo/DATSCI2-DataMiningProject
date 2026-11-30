@@ -6,6 +6,7 @@ const config = require('../config');
 
 const router = express.Router();
 
+// only 5 wrong login tries every 15 minutes, so nobody can keep guessing passwords
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -26,12 +27,16 @@ router.post('/login', loginLimiter, async (req, res, next) => {
       return res.status(400).json({ error: 'Username and password are required' });
     }
 
+    // the password is never saved as plain text, only as a bcrypt hash. bcrypt.compare
+    // hashes what was typed and checks if it matches the saved hash
     // Always run bcrypt so a wrong username takes as long as a wrong password.
     const passwordOk = await bcrypt.compare(password, config.ownerPasswordHash);
     if (!passwordOk || username !== config.ownerUsername) {
       return res.status(401).json({ error: 'Invalid username or password' });
     }
 
+    // login worked, so we give back a JWT token. the frontend sends it with every request
+    // after this, and it expires after a short time so the owner has to log in again
     const token = jwt.sign({}, config.jwtSecret, {
       algorithm: 'HS256',
       subject: config.ownerUsername,

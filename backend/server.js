@@ -10,14 +10,21 @@ const analysisRoutes = require('./routes/analysis');
 const patientRoutes = require('./routes/patients');
 const visitRoutes = require('./routes/visits');
 
+// extra NoSQL injection protection on the mongoose side
 mongoose.set('sanitizeFilter', true);
 
 const app = express();
+// security setup that runs on every request:
+// - helmet adds standard security headers
+// - cors only lets our own frontend call this API
+// - the 10kb limit blocks huge request bodies
+// - rejectOperatorKeys blocks NoSQL injection (see middleware/sanitize.js)
 app.use(helmet());
 app.use(cors({ origin: config.frontendOrigin }));
 app.use(express.json({ limit: '10kb' }));
 app.use(rejectOperatorKeys);
 
+// login is the only route that doesn't need a token, everything else goes through requireAuth
 app.use('/api/auth', authRoutes);
 app.use('/api/patients', requireAuth, patientRoutes);
 app.use('/api/visits', requireAuth, visitRoutes);

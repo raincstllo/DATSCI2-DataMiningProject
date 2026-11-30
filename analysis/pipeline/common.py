@@ -10,8 +10,10 @@ from dotenv import load_dotenv
 from pymongo import MongoClient
 
 ROOT = Path(__file__).resolve().parents[2]
+# python and the backend share the same .env file, so the database link is only written once
 load_dotenv(ROOT / 'backend' / '.env')
 
+# kept as globals so we only make one spark session and one db connection per run
 _spark = None
 _client = None
 
@@ -36,6 +38,8 @@ def get_spark():
         # Spark's own lookup breaks on paths with spaces (Windows), so set it directly.
         os.environ.setdefault('SPARK_HOME', str(Path(pyspark.__file__).parent))
 
+        # local[*] means spark runs on this computer and uses all CPU cores as workers.
+        # shuffle partitions is lowered from the default 200 to 4 since our data is small
         _spark = (
             SparkSession.builder.master('local[*]')
             .appName('dental-clinic-analysis')
@@ -61,6 +65,8 @@ def get_db():
 
 def save_result(result_type, payload, metrics):
     """Store one analysis run in the `results` collection (the API contract)."""
+    # every run is saved as a new document, so the dashboard just loads the latest one
+    # instead of redoing the whole analysis each time the page opens
     doc = {
         'type': result_type,
         'generated_at': datetime.now(timezone.utc),

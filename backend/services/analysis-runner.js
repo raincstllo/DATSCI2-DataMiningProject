@@ -11,8 +11,11 @@ const ANALYSES = {
 };
 
 const MAX_JOBS_KEPT = 20;
+// the python script doesn't need the login secrets, so we remove them before starting it
 const SECRET_ENV = ['JWT_SECRET', 'OWNER_PASSWORD_HASH', 'OWNER_USERNAME'];
+// jobs are kept in memory (not the database) since we only need them while the page is open
 const jobs = new Map();
+// only one analysis can run at a time, since spark uses a lot of memory
 let runningJobId = null;
 
 function publicJob(job) {
@@ -57,6 +60,8 @@ function start(type) {
   };
 
   // Argument array with an allowlisted type, no shell.
+  // this is safer than building a command string like "python run.py " + type, because
+  // someone could sneak extra commands into that string (command injection)
   const child = spawn(config.analysisPython, [config.analysisScript, type], {
     cwd: config.root,
     env: childEnv(),
@@ -64,11 +69,14 @@ function start(type) {
     windowsHide: true,
   });
   job.child = child;
+  // stop the analysis if it takes too long so it can't get stuck forever
   job.timer = setTimeout(() => {
     killTree(child);
     finish(job, 'failed', 'Analysis timed out');
   }, config.analysisTimeoutMs);
 
+  // python prints one JSON line per step (see log_step in common.py). we read them as they
+  // come in and save them on the job, and the frontend asks for the job every second to show progress
   readline.createInterface({ input: child.stdout }).on('line', (line) => {
     let event;
     try {

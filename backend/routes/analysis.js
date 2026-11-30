@@ -16,6 +16,8 @@ router.get('/analysis/types', (req, res) => {
   res.json(Object.entries(runner.ANALYSES).map(([type, label]) => ({ type, label })));
 });
 
+// starts the analysis but doesn't wait for it to finish (it can take a while).
+// it replies right away with a job id (202 = accepted), and the frontend checks the job for updates
 router.post('/analysis/:type/run', knownType, (req, res) => {
   const { job, conflict } = runner.start(req.params.type);
   if (conflict) {
@@ -30,6 +32,8 @@ router.get('/analysis/jobs/:id', (req, res) => {
   res.json(job);
 });
 
+// the dashboards use this. it just reads the newest saved result from mongodb,
+// so the page loads fast without running the whole analysis again
 router.get('/results/:type/latest', knownType, async (req, res, next) => {
   try {
     const result = await Result.findOne({ type: req.params.type })

@@ -18,6 +18,8 @@ RAW_FIELDS = [
     'fee',
 ]
 
+# we give spark the column types ourselves instead of letting it guess,
+# so dates stay real dates and fees stay numbers
 SCHEMA = T.StructType(
     [
         T.StructField('visit_id', T.StringType(), False),
@@ -37,6 +39,10 @@ def extract():
 
     `_id` is dropped in the projection, before Spark sees the data.
     """
+    # mongodb aggregation:
+    # - $unwind splits a visit with many services into one row per service
+    # - $lookup is like a SQL join, it attaches the patient's info using patient_id
+    # - $project picks only the columns we need and renames them
     pipeline = [
         {'$unwind': '$services'},
         {
@@ -85,10 +91,14 @@ def run_etl(as_of=None):
     spark = get_spark()
     report = {'as_of': as_of.isoformat()}
 
+    # E (extract): pull the rows out of mongodb and turn them into a spark dataframe
     rows = extract()
     df = spark.createDataFrame(rows, SCHEMA)
     report['rows_loaded'] = df.count()
     log_step('extract', rows=report['rows_loaded'])
+
+    # T (transform): the cleaning steps below. each one logs how many rows it removed
+    # so the owner can see it happening in the UI
 
     # Exact duplicate rows are double entries: keep one copy.
     deduped = df.dropDuplicates(RAW_FIELDS)
@@ -104,6 +114,9 @@ def run_etl(as_of=None):
 
     # Likely duplicates: different patient IDs with the same normalized name and number.
     # A missing number is treated as blank, so two numberless patients match on name alone.
+    # we only count and report these, we don't merge them automatically,
+    # since two different people can have the same name
+    # "normalized" = trimmed, lowercase and with extra spaces removed, so "Juan  Cruz" = "juan cruz"
     contact = F.coalesce(F.col('contact_number'), F.lit(''))
     person = clean.withColumn(
         'person', F.concat_ws('|', F.lower(F.regexp_replace(F.trim('name'), r'\s+', ' ')), contact)
@@ -122,6 +135,9 @@ def run_etl(as_of=None):
         .count()
     )
 
+    # repartition groups each patient's rows into the same partition, which helps later
+    # when we group by patient. cache keeps the clean data in memory so spark doesn't
+    # redo all the cleaning every time we use it again
     clean = clean.repartition(4, 'patient_key').cache()  # Unit: distributed processing
     report['rows_clean'] = clean.count()
     report['visits_clean'] = clean.select('visit_id').distinct().count()

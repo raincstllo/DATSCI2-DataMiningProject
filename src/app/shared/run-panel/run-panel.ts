@@ -116,6 +116,8 @@ export class RunPanel {
     });
   }
 
+  // polling: while the job is still running, ask the backend for it again every second.
+  // each time we get new steps, the list on screen updates. when it's done we reload the results
   private track(job: AnalysisJob): void {
     this.job.set(job);
     clearTimeout(this.pollTimer);
