@@ -22,10 +22,15 @@ const HEADER = [
   'Fee',
 ];
 
+// Accepts M/D/YYYY (leading zeros optional) or YYYY-MM-DD, ignoring any trailing time,
+// since spreadsheet apps write dates in the system's short format when saving to CSV.
 function parseDate(value) {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
-  if (!m) return null;
-  const [, mm, dd, yyyy] = m.map(Number);
+  const date = value.split(/[\sT]/)[0];
+  let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(date);
+  let mm, dd, yyyy;
+  if (m) [, mm, dd, yyyy] = m.map(Number);
+  else if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(date))) [, yyyy, mm, dd] = m.map(Number);
+  else return null;
   const d = new Date(Date.UTC(yyyy, mm - 1, dd));
   return d.getUTCMonth() === mm - 1 && d.getUTCDate() === dd ? d : null;
 }
@@ -73,7 +78,7 @@ function parseCsv(file) {
     if (contact && !CONTACT.test(contact)) {
       errors.push(`row ${row}: bad Contact Number (expected 09XXXXXXXXX or blank)`);
     }
-    if (!dateVisited) errors.push(`row ${row}: bad Date Visited (expected MM/DD/YYYY)`);
+    if (!dateVisited) errors.push(`row ${row}: bad Date Visited (expected M/D/YYYY or YYYY-MM-DD)`);
     if (!SERVICES.includes(nature)) errors.push(`row ${row}: unknown Nature of Visit`);
     if (!teeth) errors.push(`row ${row}: bad Teeth Operated`);
     if (!Number.isFinite(fee) || fee < 0) errors.push(`row ${row}: bad Fee`);

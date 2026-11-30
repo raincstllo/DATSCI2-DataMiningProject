@@ -139,7 +139,7 @@
                 [attr.aria-invalid]="!!err('services.' + i + '.teeth_operated')"
                 [attr.aria-describedby]="'teeth-hint-' + i + (err('services.' + i + '.teeth_operated') ? ' teeth-' + i + '-error' : '')"
               />
-              <p class="hint" [id]="'teeth-hint-' + i">e.g. 26, 27 or A</p>
+              <p class="hint" [id]="'teeth-hint-' + i">FDI, e.g. 16, 26 or 55</p>
               @if (err('services.' + i + '.teeth_operated'); as msg) {
                 <p class="field-error" [id]="'teeth-' + i + '-error'">{{ msg }}</p>
               }
