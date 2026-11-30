@@ -71,7 +71,7 @@
                     <li>
                       <button type="button" class="btn btn-secondary" (click)="choosePatient(r)">
                         <span class="result-name">{{ r.name }}</span>
-                        <span class="result-meta">{{ r.patient_id }} · {{ phone(r.contact_number) }}</span>
+                        <span class="result-meta">{{ r.patient_id }}{{ r.contact_number ? ' · ' + phone(r.contact_number) : '' }}</span>
                       </button>
                     </li>
                   }

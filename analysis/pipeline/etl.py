@@ -23,7 +23,7 @@ SCHEMA = T.StructType(
         T.StructField('visit_id', T.StringType(), False),
         T.StructField('patient_id', T.StringType(), False),
         T.StructField('name', T.StringType(), False),
-        T.StructField('contact_number', T.StringType(), False),
+        T.StructField('contact_number', T.StringType(), True),  # optional
         T.StructField('date_visited', T.DateType(), False),
         T.StructField('nature_of_visit', T.StringType(), False),
         T.StructField('teeth_operated', T.ArrayType(T.StringType()), False),
@@ -69,7 +69,7 @@ def extract():
                 doc['visit_id'],
                 doc['patient_id'],
                 doc['name'],
-                doc['contact_number'],
+                doc.get('contact_number'),
                 doc['date_visited'].date(),
                 doc['nature_of_visit'],
                 list(doc.get('teeth_operated') or []),
@@ -103,9 +103,10 @@ def run_etl(as_of=None):
     clean = past.withColumn('patient_key', F.col('patient_id'))
 
     # Likely duplicates: different patient IDs with the same normalized name and number.
+    # A missing number is treated as blank, so two numberless patients match on name alone.
+    contact = F.coalesce(F.col('contact_number'), F.lit(''))
     person = clean.withColumn(
-        'person', F.concat_ws('|', F.lower(F.regexp_replace(F.trim('name'), r'\s+', ' ')),
-                              F.col('contact_number'))
+        'person', F.concat_ws('|', F.lower(F.regexp_replace(F.trim('name'), r'\s+', ' ')), contact)
     )
     report['likely_duplicate_patients'] = (
         person.groupBy('person')
@@ -116,7 +117,7 @@ def run_etl(as_of=None):
     # One patient ID recorded with different names or numbers.
     report['inconsistent_patient_ids'] = (
         clean.groupBy('patient_id')
-        .agg(F.countDistinct('name', 'contact_number').alias('n'))
+        .agg(F.countDistinct('name', contact).alias('n'))  # countDistinct skips nulls
         .filter('n > 1')
         .count()
     )

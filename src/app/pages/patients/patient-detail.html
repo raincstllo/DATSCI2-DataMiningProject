@@ -54,14 +54,18 @@
       <dl class="contact">
         <dt>Mobile number</dt>
         <dd>
-          <a class="call-btn" [href]="'tel:' + p.contact_number">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path
-                d="M5.6 3.5h3l1.6 4.2-2 1.4a10.5 10.5 0 0 0 6.7 6.7l1.4-2 4.2 1.6v3a1.6 1.6 0 0 1-1.7 1.6A16.5 16.5 0 0 1 4 5.2a1.6 1.6 0 0 1 1.6-1.7z"
-              />
-            </svg>
-            {{ phone(p.contact_number) }}
-          </a>
+          @if (p.contact_number) {
+            <a class="call-btn" [href]="'tel:' + p.contact_number">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M5.6 3.5h3l1.6 4.2-2 1.4a10.5 10.5 0 0 0 6.7 6.7l1.4-2 4.2 1.6v3a1.6 1.6 0 0 1-1.7 1.6A16.5 16.5 0 0 1 4 5.2a1.6 1.6 0 0 1 1.6-1.7z"
+                />
+              </svg>
+              {{ phone(p.contact_number) }}
+            </a>
+          } @else {
+            <span class="muted">No number on record</span>
+          }
         </dd>
       </dl>
       @if (p.visits.length > 0) {

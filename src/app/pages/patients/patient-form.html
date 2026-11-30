@@ -47,7 +47,7 @@
         </div>
 
         <div class="field">
-          <label for="contact_number">Mobile number</label>
+          <label for="contact_number">Mobile number (optional)</label>
           <input
             id="contact_number"
             type="tel"
@@ -55,11 +55,10 @@
             formControlName="contact_number"
             autocomplete="off"
             maxlength="16"
-            required
             [attr.aria-invalid]="!!errors()['contact_number']"
             [attr.aria-describedby]="'contact-hint' + (errors()['contact_number'] ? ' contact-error' : '')"
           />
-          <p class="hint" id="contact-hint">11 digits starting with 09, e.g. 0917 123 4567</p>
+          <p class="hint" id="contact-hint">11 digits starting with 09, e.g. 0917 123 4567. Leave blank if the patient has none.</p>
           @if (errors()['contact_number']; as msg) {
             <p class="field-error" id="contact-error">{{ msg }}</p>
           }

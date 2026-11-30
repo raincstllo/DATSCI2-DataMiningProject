@@ -6,7 +6,8 @@ const patientSchema = new mongoose.Schema(
   {
     patient_id: { type: String, required: true, unique: true, match: PATIENT_ID },
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
-    contact_number: { type: String, required: true, match: CONTACT },
+    // Optional: some patients have no mobile number on record.
+    contact_number: { type: String, default: null, match: CONTACT },
   },
   {
     strict: 'throw',

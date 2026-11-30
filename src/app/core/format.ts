@@ -18,9 +18,11 @@ const dateTimeFmt =new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeS
 export const formatPeso = (n: number): string => peso.format(n);
 export const formatPesoCompact = (n: number): string => pesoCompact.format(n);
 export const formatNumber = (n: number): string => whole.format(n);
-/** 09171234567 -> 0917 123 4567 */
-export const formatPhone = (n: string): string =>
-  /^\d{11}$/.test(n) ? `${n.slice(0, 4)} ${n.slice(4, 7)} ${n.slice(7)}` : n;
+/** 09171234567 -> 0917 123 4567; a missing number reads "No number". */
+export const formatPhone = (n: string | null | undefined): string => {
+  if (!n) return 'No number';
+  return /^\d{11}$/.test(n) ? `${n.slice(0, 4)} ${n.slice(4, 7)} ${n.slice(7)}` : n;
+};
 export const formatPercent = (share: number): string => `${Math.round(share * 100)}%`;
 /** For calendar dates stored as UTC midnight (visit dates). */
 export const formatDate = (iso: string): string => dateFmt.format(new Date(iso));

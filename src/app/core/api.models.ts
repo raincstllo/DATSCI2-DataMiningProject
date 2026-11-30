@@ -42,7 +42,7 @@ export interface RetentionSegment {
 export interface RetentionPatient {
   patient_id: string;
   name: string;
-  contact_number: string;
+  contact_number: string | null;
   segment: SegmentName;
   last_visit: string;
   visits: number;
