@@ -17,10 +17,18 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error
 from .common import get_spark, log_step, save_result
 
 SEED = 42
-TEST_MONTHS = 6
-HORIZON = 3
-LAGS = 3
+TEST_MONTHS = 6  # the last 6 months are hidden from training and used to test the model
+HORIZON = 3  # how many months ahead we forecast
+LAGS = 3  # how many past months the model gets to look at
+# we predict two things per service per month: how much money it makes and how many cases
 TARGETS = {'revenue': 'Revenue', 'cases': 'Cases'}
+# what the random forest uses to make a prediction for one service in one month:
+# - service_idx: which service it is, turned into a number
+# - month_sin / month_cos: the month of the year as a circle, so december and january
+#   count as close together (helps with seasonal patterns)
+# - t: month number since the start of the data, for the overall trend
+# - lag1-3: the actual value 1, 2 and 3 months before
+# - roll3: the average of those last 3 months
 FEATURES = ['service_idx', 'month_sin', 'month_cos', 't', 'lag1', 'lag2', 'lag3', 'roll3']
 FEATURE_LABELS = {
     'service_idx': 'Service',
@@ -32,6 +40,8 @@ FEATURE_LABELS = {
     'lag3': '3 months ago',
     'roll3': 'Average of last 3 months',
 }
+# apriori thresholds: a combo must show up in at least 3% of patients (support),
+# and the rule "if A then B" must be true at least 20% of the time (confidence)
 MIN_SUPPORT = 0.03
 MIN_CONFIDENCE = 0.2
 
@@ -63,6 +73,9 @@ def monthly_series(clean, last_month):
         .groupBy('month', 'nature_of_visit')
         .agg(F.sum('fee').alias('revenue'), F.count('*').alias('cases'))
     )
+    # if a service had no cases in some month, that month would just be missing.
+    # so we build every month x every service (crossJoin) and fill the empty ones with 0,
+    # otherwise "last month" for the model could actually be several months ago
     first = monthly.agg(F.min('month')).first()[0]
     months = spark.range(1).select(
         F.explode(F.sequence(F.lit(first), F.lit(last_month), F.expr('interval 1 month'))).alias('month')
@@ -75,6 +88,10 @@ def monthly_series(clean, last_month):
 
 def build_features(series, target, first_month):
     """Lag features per service with Spark window functions; no future values leak in."""
+    # the window goes through each service's months in order. lag(k) grabs the value from
+    # k months before, and the rolling average only uses the 3 months *before* the current
+    # one (-3 to -1). this way the model never sees the month it's trying to predict,
+    # which is how we avoid data leakage
     w = Window.partitionBy('nature_of_visit').orderBy('month')
     df = series.withColumn('y', F.col(target).cast('double'))
     for k in range(1, LAGS + 1):
@@ -86,6 +103,7 @@ def build_features(series, target, first_month):
         .withColumn('month_cos', F.cos(2 * math.pi * F.col('moy') / 12))
         .withColumn('t', F.months_between('month', F.lit(first_month)).cast('int'))
     )
+    # the model only understands numbers, so StringIndexer turns each service name into a number
     indexer = StringIndexer(inputCol='nature_of_visit', outputCol='service_idx', stringOrderType='alphabetAsc')
     df = indexer.fit(df).transform(df)  # Unit: AI-ready dataset prep (StringIndexer)
     return df.toPandas()
@@ -95,6 +113,8 @@ def build_features(series, target, first_month):
 
 
 def metrics_for(y_true, y_pred):
+    # MAE = on average, how far off the prediction is (in pesos for revenue)
+    # RMSE = similar, but big misses are punished more
     return {
         'mae': round(float(mean_absolute_error(y_true, y_pred)), 2),
         'rmse': round(float(math.sqrt(mean_squared_error(y_true, y_pred))), 2),
@@ -102,6 +122,8 @@ def metrics_for(y_true, y_pred):
 
 
 def new_model():
+    # a random forest is a bunch of decision trees (300 here) and the final prediction is
+    # their average. min_samples_leaf=3 stops trees from memorizing single data points
     return RandomForestRegressor(
         n_estimators=300, min_samples_leaf=3, random_state=SEED, n_jobs=-1
     )
@@ -109,6 +131,10 @@ def new_model():
 
 def evaluate_target(pdf, target):
     """Time-based split: train on earlier months, test on the last TEST_MONTHS months."""
+    # we don't use a random train/test split here because that would let the model train on
+    # future months and test on past ones. instead we train on older months and test on
+    # the newest ones, just like how it would be used in real life.
+    # the first 3 months are dropped since they don't have 3 previous months for the lags
     data = pdf.dropna(subset=['lag1', 'lag2', 'lag3']).copy()
     months = sorted(data['month'].unique())
     test_months = months[-TEST_MONTHS:]
@@ -117,6 +143,10 @@ def evaluate_target(pdf, target):
 
     model = new_model().fit(train[FEATURES], train['y'])
     test['pred'] = model.predict(test[FEATURES])
+    # baselines to compare against. if the random forest can't beat these simple guesses,
+    # it isn't worth using:
+    # - naive: "next month will be the same as last month"
+    # - mean_baseline: "next month will be the service's usual average"
     test['naive'] = test['lag1']
     train_mean = train.groupby('nature_of_visit')['y'].mean()
     test['mean_baseline'] = test['nature_of_visit'].map(train_mean)
@@ -143,6 +173,8 @@ def evaluate_target(pdf, target):
 
 def forecast_target(pdf, target):
     """Refit on all complete months, then forecast HORIZON months ahead recursively."""
+    # after testing, we train again on all months so the forecast uses the newest data.
+    # feature importance tells us which features the forest relied on the most
     data = pdf.dropna(subset=['lag1', 'lag2', 'lag3'])
     model = new_model().fit(data[FEATURES], data['y'])
     importance = sorted(
@@ -154,6 +186,8 @@ def forecast_target(pdf, target):
     last = max(pdf['month'])
     t_last = int(pdf['t'].max())
 
+    # we only know real values up to last month. so we predict month 1, then use that
+    # prediction as "last month" to predict month 2, and so on (recursive forecasting)
     rows = []
     for step in range(1, HORIZON + 1):
         month = add_months(last, step)
@@ -173,7 +207,7 @@ def forecast_target(pdf, target):
                 }
             )
         frame = pd.DataFrame(feats)
-        preds = np.clip(model.predict(frame[FEATURES]), 0, None)
+        preds = np.clip(model.predict(frame[FEATURES]), 0, None)  # no negative revenue
         for service, value in zip(frame['service'], preds):
             history[service].append(float(value))
             rows.append({'month': month, 'service': service, target: float(value)})
@@ -198,10 +232,15 @@ def service_rules(clean):
     visit_sizes = clean.groupBy('visit_id').agg(F.countDistinct('nature_of_visit').alias('n'))
     multi_visits = visit_sizes.filter('n > 1').count()
 
+    # apriori needs a true/false table: one row per patient, one column per service
     enc = TransactionEncoder()
     onehot = pd.DataFrame(enc.fit(baskets).transform(baskets), columns=enc.columns_)
+    # 1. find service combos that appear often enough (support)
     itemsets = apriori(onehot, min_support=MIN_SUPPORT, use_colnames=True)
+    # 2. turn them into "if A then B" rules and keep the ones with enough confidence
     rules = association_rules(itemsets, metric='confidence', min_threshold=MIN_CONFIDENCE)
+    # 3. keep only lift > 1, meaning A actually makes B more likely than normal.
+    #    lift = 1 would mean A and B are unrelated
     rules = rules[rules['lift'] > 1].sort_values(['lift', 'confidence'], ascending=False)
 
     out = [
@@ -243,6 +282,7 @@ def run_revenue(clean, etl_report, as_of):
     n_months = series.select('month').distinct().count()
     n_services = series.select('nature_of_visit').distinct().count()
     log_step('monthly_series', months=n_months, services=n_services, last_month=last_month)
+    # need enough months for the lags, the test set, and at least 6 months to train on
     if n_months < LAGS + TEST_MONTHS + 6:
         raise ValueError(f'Need at least {LAGS + TEST_MONTHS + 6} complete months, have {n_months}')
 
@@ -293,6 +333,8 @@ def run_revenue(clean, etl_report, as_of):
     rules, itemsets, rules_info = service_rules(clean)
     log_step('apriori', baskets=rules_info['baskets'], itemsets=rules_info['itemsets'], rules=rules_info['rules'])
 
+    # the low/high range on the forecast chart is the forecast +/- the test MAE,
+    # so it shows how far off the model usually is
     band = evaluation['revenue']['monthly_total']['random_forest']['mae']
     payload = {
         'as_of': as_of.isoformat(),
