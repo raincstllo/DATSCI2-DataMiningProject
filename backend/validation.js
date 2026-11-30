@@ -66,12 +66,12 @@ function teeth(value, path, errors) {
         ? []
         : null;
   if (!list) {
-    errors[path] = 'Enter teeth as numbers 1-32 or letters A-T, separated by commas.';
+    errors[path] = 'Enter FDI tooth numbers (11-48, or 51-85 for primary teeth), separated by commas.';
     return [];
   }
   const cleaned = [...new Set(list.map((t) => String(t).trim().toUpperCase()).filter(Boolean))];
-  if (cleaned.length > 32 || !cleaned.every((t) => TOOTH.test(t))) {
-    errors[path] = 'Enter teeth as numbers 1-32 or letters A-T, separated by commas.';
+  if (cleaned.length > 52 || !cleaned.every((t) => TOOTH.test(t))) {
+    errors[path] = 'Enter FDI tooth numbers (11-48, or 51-85 for primary teeth), separated by commas.';
   }
   return cleaned;
 }

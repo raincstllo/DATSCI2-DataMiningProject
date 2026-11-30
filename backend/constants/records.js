@@ -8,15 +8,18 @@ const SERVICES = [
   'Denture Adjustment',
   'Extraction',
   'Fluoride',
+  'Impaction',
+  'Oral Prophylaxis',
   'Orthodontic Adjustment',
+  'Orthodontic Treatment',
   'Restoration',
   'Root Canal Treatment',
   'Sealant',
   'X-ray',
 ];
 
-// Permanent teeth 1-32, primary teeth A-T (Universal numbering).
-const TOOTH = /^([1-9]|[12]\d|3[0-2]|[A-T])$/;
+// FDI two-digit numbering: quadrant then tooth. Permanent 11-48, primary 51-85.
+const TOOTH = /^([1-4][1-8]|[5-8][1-5])$/;
 const PATIENT_ID = /^P\d+$/;
 const VISIT_ID = /^V\d+$/;
 // Philippine mobile number, 11 digits.

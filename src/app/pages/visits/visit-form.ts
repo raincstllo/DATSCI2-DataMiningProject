@@ -14,7 +14,8 @@ type ServiceRow = FormGroup<{
   fee: FormControl<number | null>;
 }>;
 
-const TOOTH = /^([1-9]|[12]\d|3[0-2]|[A-T])$/;
+// FDI numbering: permanent 11-48, primary 51-85.
+const TOOTH = /^([1-4][1-8]|[5-8][1-5])$/;
 
 @Component({
   selector: 'app-visit-form',
@@ -210,7 +211,7 @@ export class VisitForm implements OnInit {
       if (!v.nature_of_visit) errors[`services.${i}.nature_of_visit`] = 'Choose a service.';
       const teeth = v.teeth_operated.split(/[,;\s]+/).filter(Boolean);
       if (!teeth.every((t) => TOOTH.test(t.toUpperCase()))) {
-        errors[`services.${i}.teeth_operated`] = 'Use tooth numbers 1–32 or letters A–T, separated by commas.';
+        errors[`services.${i}.teeth_operated`] = 'Use FDI tooth numbers (11–48, or 51–85 for primary teeth), separated by commas.';
       }
       if (v.fee === null || Number.isNaN(Number(v.fee)) || Number(v.fee) < 0) {
         errors[`services.${i}.fee`] = 'Enter the fee (0 or more).';
