@@ -33,14 +33,14 @@ export class PatientForm implements OnInit {
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
-    contact_number: ['', [Validators.required]],
+    contact_number: [''],
   });
 
   ngOnInit(): void {
     if (!this.id) return;
     this.records.getPatient(this.id).subscribe({
       next: (p) => {
-        this.form.setValue({ name: p.name, contact_number: p.contact_number });
+        this.form.setValue({ name: p.name, contact_number: p.contact_number ?? '' });
         this.loading.set(false);
       },
       error: (err: unknown) => {
@@ -63,11 +63,11 @@ export class PatientForm implements OnInit {
     const name = value.name.replace(/\s+/g, ' ').trim();
     if (name.length < 2) errors['name'] = 'Enter the patient’s full name.';
     const digits = value.contact_number.replace(/[\s-]/g, '').replace(/^\+63/, '0');
-    if (!/^09\d{9}$/.test(digits)) errors['contact_number'] = 'Enter an 11-digit mobile number starting with 09.';
+    if (digits && !/^09\d{9}$/.test(digits)) errors['contact_number'] = 'Enter an 11-digit mobile number starting with 09.';
     if (this.showErrors(errors)) return;
 
     this.saving.set(true);
-    const input = { name, contact_number: value.contact_number };
+    const input = { name, contact_number: digits || null };
     const request = this.id ? this.records.updatePatient(this.id, input) : this.records.createPatient(input);
     request.subscribe({
       next: (p) => {
@@ -79,7 +79,7 @@ export class PatientForm implements OnInit {
         const { message, fields } = readApiError(err, 'The patient could not be saved.');
         if (err instanceof HttpErrorResponse && err.status === 409 && err.error?.patient) {
           this.duplicate.set(err.error.patient as Patient);
-          this.pageError.set('A patient with this name and number is already recorded.');
+          this.pageError.set('A patient with this name and number (or no number) is already recorded.');
           return;
         }
         if (!this.showErrors(fields)) this.pageError.set(message);

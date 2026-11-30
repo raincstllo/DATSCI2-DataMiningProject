@@ -8,7 +8,7 @@ export interface Page<T> {
 export interface Patient {
   patient_id: string;
   name: string;
-  contact_number: string;
+  contact_number: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -64,7 +64,7 @@ export interface PatientDetail extends Patient {
 
 export interface PatientInput {
   name: string;
-  contact_number: string;
+  contact_number: string | null;
 }
 
 export interface VisitInput {

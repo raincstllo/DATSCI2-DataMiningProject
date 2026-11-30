@@ -44,7 +44,7 @@ export class VisitForm implements OnInit {
   protected readonly pageError = signal<string | null>(null);
 
   // Patient picker
-  protected readonly patient = signal<{ patient_id: string; name: string; contact_number?: string } | null>(null);
+  protected readonly patient = signal<{ patient_id: string; name: string; contact_number?: string | null } | null>(null);
   protected readonly patientQuery = signal('');
   protected readonly results = signal<PatientListItem[]>([]);
   protected readonly searchStatus = signal('');

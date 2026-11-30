@@ -30,8 +30,14 @@ function name(value, errors) {
   return v;
 }
 
+/** Optional: empty or missing becomes null; anything else must be a valid mobile number. */
 function contact(value, errors) {
-  const v = typeof value === 'string' ? value.replace(/[\s-]/g, '') : '';
+  if (value !== undefined && value !== null && typeof value !== 'string') {
+    errors.contact_number = 'Enter an 11-digit mobile number starting with 09.';
+    return null;
+  }
+  const v = (value ?? '').replace(/[\s-]/g, '');
+  if (!v) return null;
   const normalized = v.startsWith('+639') ? `0${v.slice(3)}` : v;
   if (!CONTACT.test(normalized)) errors.contact_number = 'Enter an 11-digit mobile number starting with 09.';
   return normalized;

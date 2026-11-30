@@ -62,7 +62,7 @@ function parseCsv(file) {
 
     const [visitId, patientId, rawName, rawContact, date, nature, rawTeeth, rawFee] = cells;
     const name = rawName.replace(/\s+/g, ' ');
-    const contact = rawContact.replace(/[\s-]/g, '');
+    const contact = rawContact.replace(/[\s-]/g, '') || null; // blank = no number on record
     const dateVisited = parseDate(date);
     const teeth = parseTeeth(rawTeeth);
     const fee = Number(rawFee.replace(/,/g, ''));
@@ -70,7 +70,9 @@ function parseCsv(file) {
     if (!VISIT_ID.test(visitId)) errors.push(`row ${row}: bad Visit ID`);
     if (!PATIENT_ID.test(patientId)) errors.push(`row ${row}: bad Patient ID`);
     if (!name) errors.push(`row ${row}: empty Name`);
-    if (!CONTACT.test(contact)) errors.push(`row ${row}: bad Contact Number (expected 09XXXXXXXXX)`);
+    if (contact && !CONTACT.test(contact)) {
+      errors.push(`row ${row}: bad Contact Number (expected 09XXXXXXXXX or blank)`);
+    }
     if (!dateVisited) errors.push(`row ${row}: bad Date Visited (expected MM/DD/YYYY)`);
     if (!SERVICES.includes(nature)) errors.push(`row ${row}: unknown Nature of Visit`);
     if (!teeth) errors.push(`row ${row}: bad Teeth Operated`);
