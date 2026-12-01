@@ -3,6 +3,13 @@ require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
 const ROOT = path.resolve(__dirname, '..');
 
+// offline backup: starting the server with --local (npm run dev:local) uses the mongodb
+// installed on this computer instead of atlas, so the system still works without internet.
+// we overwrite MONGODB_URI here so the python analysis (started by the server) uses it too
+const LOCAL_MONGODB_URI = process.env.MONGODB_URI_LOCAL || 'mongodb://127.0.0.1:27017/dental-clinic';
+const useLocalDb = process.argv.includes('--local');
+if (useLocalDb) process.env.MONGODB_URI = LOCAL_MONGODB_URI;
+
 function required(name) {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is not set in backend/.env`);
@@ -27,6 +34,8 @@ function load() {
     root: ROOT,
     port: Number(process.env.PORT) || 3000,
     mongodbUri: required('MONGODB_URI'),
+    localMongodbUri: LOCAL_MONGODB_URI,
+    useLocalDb,
     jwtSecret,
     jwtExpiresIn: '30m',
     ownerUsername: required('OWNER_USERNAME'),

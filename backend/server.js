@@ -50,7 +50,7 @@ app.use((err, req, res, next) => {
 mongoose
   .connect(config.mongodbUri)
   .then(() => {
-    console.log('MongoDB connected');
+    console.log(`MongoDB connected (${config.useLocalDb ? 'local backup' : 'Atlas'})`);
     app.listen(config.port, () => console.log(`Server on http://localhost:${config.port}`));
   })
   .catch((err) => {
