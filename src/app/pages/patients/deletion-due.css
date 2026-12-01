@@ -1,0 +1,122 @@
+/* Records due for deletion: one checkbox row per patient, same layout on every screen */
+.due-lead {
+  max-width: 70ch;
+  margin: 0 0 1rem;
+}
+
+.due-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.due-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.due-list li + li {
+  border-top: 1px solid var(--rule-fine);
+}
+
+.due-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 0.75rem 0.75rem;
+  cursor: pointer;
+  font-weight: 400;
+  transition: background-color 120ms ease-out;
+}
+
+.due-row:hover,
+.due-row-on {
+  background: var(--tint);
+}
+
+.due-all {
+  align-items: center;
+  border-bottom: 1.5px solid var(--rule);
+  font-weight: 600;
+}
+
+/* Square checkbox drawn in the system's ink: 1.5px control edge, ink fill with a white tick
+   when checked, an ink bar when partly selected. 24px, and the global focus outline. */
+.check {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+.check::before {
+  content: '';
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--ink-text);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  transform: scale(0);
+  transition: transform 120ms ease-out;
+}
+
+.check:checked,
+.check:indeterminate {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.check:checked::before {
+  transform: scale(1);
+}
+
+.check:indeterminate::before {
+  height: 0.1875rem;
+  clip-path: none;
+  transform: scale(1);
+}
+
+.due-row:hover .check:not(:checked, :indeterminate) {
+  border-color: var(--ink);
+}
+
+.due-text {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.due-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.625rem;
+}
+
+.due-tag {
+  padding: 0 0.4375rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.due-meta {
+  color: var(--text-secondary);
+}
+
+.due-actions {
+  margin-top: 1.25rem;
+}

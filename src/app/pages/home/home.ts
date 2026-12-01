@@ -59,6 +59,8 @@ export class Home implements OnInit {
   protected readonly summary = signal<VisitSummary | null>(null);
   protected readonly recent = signal<Visit[] | null>(null);
   protected readonly recentError = signal<string | null>(null);
+  /** Patients past the 10-year retention period, for the notice at the top. */
+  protected readonly expiredCount = signal(0);
 
   protected readonly retention = this.store.retention;
   protected readonly revenue = this.store.revenue;
@@ -197,6 +199,7 @@ export class Home implements OnInit {
     this.store.load('retention');
     this.store.load('revenue');
     this.records.visitSummary().subscribe({ next: (s) => this.summary.set(s), error: () => this.summary.set(null) });
+    this.records.listExpired().subscribe({ next: (d) => this.expiredCount.set(d.items.length), error: () => {} });
     // Only visits up to today: imported records can include later dates.
     this.records.listVisits({ to: this.today, page: 1, pageSize: RECENT }).subscribe({
       next: (page) => this.recent.set(page.items),

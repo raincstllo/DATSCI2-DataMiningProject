@@ -1,0 +1,89 @@
+@if (items().length || message() || error()) {
+  <section class="record-cell due-deletion" aria-labelledby="due-deletion">
+    <h2 id="due-deletion" tabindex="-1">Records due for deletion</h2>
+
+    @if (data(); as d) {
+      <p class="muted due-lead">
+        Visit records are kept for {{ d.retention_years }} years. These patients have visits from
+        before {{ date(d.cutoff) }}. Deleting removes those visits with their X-rays and photos. If
+        every visit is that old, the whole patient record is removed too.
+      </p>
+    }
+
+    <p id="due-deletion-status" class="list-status" role="status" tabindex="-1">{{ message() }}</p>
+    @if (error(); as e) {
+      <p class="alert alert-error" role="alert">{{ e }}</p>
+    }
+
+    @if (items().length) {
+      <fieldset class="due-fieldset">
+        <legend class="visually-hidden">Choose the records to delete</legend>
+        <label class="due-row due-all">
+          <input
+            type="checkbox"
+            class="check"
+            [checked]="allSelected()"
+            [indeterminate]="someSelected()"
+            (change)="toggleAll($any($event.target).checked)"
+          />
+          <span>Select all ({{ plural(items().length, 'patient', 'patients') }})</span>
+        </label>
+        <ul class="due-list">
+          @for (p of items(); track p.patient_id) {
+            <li>
+              <label class="due-row" [class.due-row-on]="selected().has(p.patient_id)">
+                <input
+                  type="checkbox"
+                  class="check"
+                  [checked]="selected().has(p.patient_id)"
+                  (change)="toggle(p.patient_id, $any($event.target).checked)"
+                />
+                <span class="due-text">
+                  <span class="due-name">
+                    <strong>{{ p.name }}</strong>
+                    <span class="muted">{{ p.patient_id }}</span>
+                    <span class="due-tag">{{
+                      p.whole_record ? 'Whole record' : 'Old visits only'
+                    }}</span>
+                  </span>
+                  <span class="due-meta">
+                    @if (p.whole_record) {
+                      {{ plural(p.old_visits, 'visit', 'visits') }}, last on
+                      {{ date(p.last_old_visit) }}
+                    } @else {
+                      {{ plural(p.old_visits, 'visit', 'visits') }} up to
+                      {{ date(p.last_old_visit) }}. Newer visits stay (last visit
+                      {{ date(p.last_visit) }})
+                    }
+                    · {{ plural(p.attachments, 'attachment', 'attachments') }}
+                  </span>
+                </span>
+              </label>
+            </li>
+          }
+        </ul>
+      </fieldset>
+
+      <div class="due-actions">
+        <button
+          type="button"
+          class="btn btn-danger"
+          [disabled]="!selected().size || busy()"
+          (click)="deleteSelected()"
+        >
+          {{ busy() ? 'Deleting…' : 'Delete permanently' }}
+          @if (selected().size && !busy()) {
+            ({{ plural(totals().patients, 'patient', 'patients') }})
+          }
+        </button>
+      </div>
+    }
+
+    <app-confirm-dialog
+      #deleteDialog
+      heading="Delete these records permanently?"
+      [message]="confirmText()"
+      confirmLabel="Delete permanently"
+    />
+  </section>
+}

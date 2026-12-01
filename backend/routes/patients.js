@@ -5,9 +5,10 @@ const Visit = require('../models/visit');
 const FollowUpDismissal = require('../models/follow-up-dismissal');
 const { nextId } = require('../models/counter');
 const { PATIENT_ID } = require('../constants/records');
-const { patientInput, intParam, escapeRegex } = require('../validation');
+const { patientInput, intParam, escapeRegex, ValidationError } = require('../validation');
 const { toVisit } = require('./visits');
 const attachments = require('../services/attachments');
+const retention = require('../services/record-retention');
 
 const router = express.Router();
 
@@ -89,6 +90,46 @@ router.post('/', async (req, res, next) => {
     const patient = await Patient.create({ ...input, patient_id: await nextId('patient', 'P') });
     const { _id, __v, ...out } = patient.toObject();
     res.status(201).json(out);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// visits past the 10-year retention period, for the owner to review before deleting.
+// these two routes come before '/:id' so "expired" isn't read as a patient ID
+router.get('/expired', async (req, res, next) => {
+  try {
+    const { cutoff, items } = await retention.findExpired();
+    res.json({
+      retention_years: retention.RETENTION_YEARS,
+      cutoff: cutoff.toISOString().slice(0, 10),
+      items: items.map(({ old_visit_ids, ...item }) => item),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const MAX_DELETE = 500;
+
+router.post('/expired/delete', async (req, res, next) => {
+  try {
+    const body = req.body;
+    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some((k) => k !== 'patient_ids')) {
+      throw new ValidationError({ _: 'Unexpected fields in request' });
+    }
+    const ids = body.patient_ids;
+    if (
+      !Array.isArray(ids) ||
+      !ids.length ||
+      ids.length > MAX_DELETE ||
+      !ids.every((id) => typeof id === 'string' && PATIENT_ID.test(id))
+    ) {
+      throw new ValidationError({ patient_ids: 'Choose at least one patient to delete.' });
+    }
+    // the server checks the 10-year rule again, so only records that are really past
+    // retention can be deleted, whatever the request says
+    res.json(await retention.deleteExpired([...new Set(ids)]));
   } catch (err) {
     next(err);
   }

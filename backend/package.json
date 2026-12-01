@@ -8,6 +8,7 @@
     "dev": "nodemon -L server.js",
     "dev:local": "nodemon -L server.js --local",
     "sync:local": "node scripts/sync-local-db.js",
+    "seed:old-records": "node scripts/add-old-records.js",
     "import:visits": "node scripts/import-visits.js",
     "setup-owner": "node scripts/setup-owner.js",
     "start": "node server.js",

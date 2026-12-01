@@ -7,6 +7,10 @@ from pyspark.sql import types as T
 
 from .common import get_db, get_spark, log_step
 
+# records are kept for 10 years after the last visit; older visits are left out of the
+# analysis (the owner deletes them from the Patients page). must match the backend
+RETENTION_YEARS = 10
+
 # we give spark the column types ourselves instead of letting it guess,
 # so dates stay real dates and fees stay numbers
 SCHEMA = T.StructType(
@@ -116,7 +120,14 @@ def run_etl(as_of=None):
     report['future_rows_dropped'] = report['rows_loaded'] - past.count()
     log_step('drop_future_dates', dropped=report['future_rows_dropped'], cutoff=as_of)
 
-    clean = past.withColumn('patient_key', F.col('patient_id'))
+    # Visits older than the retention period: left out, so a few very old records don't
+    # stretch the monthly revenue history with years of empty months
+    oldest = F.add_months(F.lit(as_of), -12 * RETENTION_YEARS)
+    current = past.filter(F.col('date_visited') >= oldest)
+    report['expired_rows_dropped'] = past.count() - current.count()
+    log_step('drop_expired', dropped=report['expired_rows_dropped'], years=RETENTION_YEARS)
+
+    clean = current.withColumn('patient_key', F.col('patient_id'))
 
     # Likely duplicates: different patient IDs with the same normalized name and number.
     # A missing number is treated as blank, so two numberless patients match on name alone.
