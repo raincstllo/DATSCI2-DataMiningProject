@@ -1,5 +1,5 @@
-"""Revenue optimization: monthly revenue and service-demand forecast (Random Forest)
-and frequent service combinations (Apriori)."""
+"""Revenue optimization: monthly revenue and service-demand forecast (Random Forest),
+frequent service combinations (Apriori), and how service prices changed over time."""
 
 import math
 from datetime import date
@@ -44,6 +44,10 @@ FEATURE_LABELS = {
 # and the rule "if A then B" must be true at least 20% of the time (confidence)
 MIN_SUPPORT = 0.03
 MIN_CONFIDENCE = 0.2
+# price history compares the average price in the first 3 months with data against the
+# last 3 months. prices are only described, never predicted: the clinic says they move
+# with outside events (fuel costs, pandemics, wars) that the records can't foresee
+PRICE_PERIOD_MONTHS = 3
 
 
 def month_start(d):
@@ -84,6 +88,70 @@ def monthly_series(clean, last_month):
     grid = months.crossJoin(services)
     full = grid.join(monthly, ['month', 'nature_of_visit'], 'left').fillna(0, ['revenue', 'cases'])
     return full, first
+
+
+def price_history(clean, last_month):
+    """Average, lowest and highest price per service per month (Unit: Spark SQL).
+
+    Free (zero-fee) lines are left out, since they are not a price.
+    """
+    paid = (
+        clean.filter(F.col('fee') > 0)
+        .withColumn('month', F.trunc('date_visited', 'month'))
+        .filter(F.col('month') <= F.lit(last_month))
+    )
+    monthly = (
+        paid.groupBy('nature_of_visit', 'month')
+        .agg(
+            F.sum('fee').alias('total'),
+            F.count('*').alias('lines'),
+            F.min('fee').alias('low'),
+            F.max('fee').alias('high'),
+        )
+        .withColumn('avg', F.col('total') / F.col('lines'))
+        .orderBy('nature_of_visit', 'month')
+        .toPandas()
+    )
+
+    def period_avg(rows):
+        return {
+            'from': rows['month'].iloc[0].isoformat(),
+            'to': rows['month'].iloc[-1].isoformat(),
+            'avg': round(float(rows['total'].sum() / rows['lines'].sum()), 2),
+        }
+
+    services = []
+    for service, rows in monthly.groupby('nature_of_visit'):
+        # a change needs two separate periods, so at least 2 x 3 months with data
+        enough = len(rows) >= 2 * PRICE_PERIOD_MONTHS
+        first = period_avg(rows.head(PRICE_PERIOD_MONTHS)) if enough else None
+        last = period_avg(rows.tail(PRICE_PERIOD_MONTHS)) if enough else None
+        services.append(
+            {
+                'service': service,
+                'lines': int(rows['lines'].sum()),
+                'months': int(len(rows)),
+                'avg': round(float(rows['total'].sum() / rows['lines'].sum()), 2),
+                'low': round(float(rows['low'].min()), 2),
+                'high': round(float(rows['high'].max()), 2),
+                'first_period': first,
+                'last_period': last,
+                'change': round((last['avg'] - first['avg']) / first['avg'], 4) if enough else None,
+            }
+        )
+    services.sort(key=lambda s: s['lines'], reverse=True)
+    months = [
+        {
+            'service': r.nature_of_visit,
+            'month': r.month.isoformat(),
+            'avg': round(float(r.avg), 2),
+            'low': round(float(r.low), 2),
+            'high': round(float(r.high), 2),
+            'lines': int(r.lines),
+        }
+        for r in monthly.itertuples()
+    ]
+    return {'period_months': PRICE_PERIOD_MONTHS, 'services': services, 'monthly': months}
 
 
 def build_features(series, target, first_month):
@@ -330,6 +398,13 @@ def run_revenue(clean, etl_report, as_of):
         )
     services.sort(key=lambda r: r['forecast_revenue'], reverse=True)
 
+    prices = price_history(clean, last_month)
+    log_step(
+        'price_history',
+        services=len(prices['services']),
+        changed=sum(1 for s in prices['services'] if s['change']),
+    )
+
     rules, itemsets, rules_info = service_rules(clean)
     log_step('apriori', baskets=rules_info['baskets'], itemsets=rules_info['itemsets'], rules=rules_info['rules'])
 
@@ -369,6 +444,7 @@ def run_revenue(clean, etl_report, as_of):
         ],
         'rules': rules,
         'itemsets': itemsets,
+        'prices': prices,
     }
     metrics = {
         'forecast': {

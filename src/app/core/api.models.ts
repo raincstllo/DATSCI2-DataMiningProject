@@ -125,6 +125,32 @@ export interface ServiceRule {
   patients: number;
 }
 
+export interface PricePeriod {
+  from: string;
+  to: string;
+  avg: number;
+}
+
+/** Price summary for one service across all months with paid records. */
+export interface ServicePrice {
+  service: string;
+  lines: number;
+  months: number;
+  avg: number;
+  low: number;
+  high: number;
+  /** Null when the service has fewer than 2 x period_months months of data. */
+  first_period: PricePeriod | null;
+  last_period: PricePeriod | null;
+  change: number | null;
+}
+
+export interface PriceHistory {
+  period_months: number;
+  services: ServicePrice[];
+  monthly: { service: string; month: string; avg: number; low: number; high: number; lines: number }[];
+}
+
 export interface RevenueResult {
   type: 'revenue';
   generated_at: string;
@@ -138,6 +164,8 @@ export interface RevenueResult {
     feature_importance: { feature: string; importance: number }[];
     rules: ServiceRule[];
     itemsets: { services: string[]; support: number; patients: number }[];
+    /** Missing in results saved before price history existed. */
+    prices?: PriceHistory;
   };
   metrics: {
     forecast: {
