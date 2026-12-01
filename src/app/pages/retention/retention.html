@@ -15,10 +15,8 @@
   </div>
 
   <app-run-panel
-    type="retention"
-    heading="Update the list"
-    buttonLabel="Update with latest records"
-    description="Regroups patients using all visit records, including new ones. Takes 1 to 2 minutes."
+    heading="Live updates"
+    description="The list updates by itself a few seconds after a patient or visit is added, changed or deleted. Each update takes a few minutes."
   />
 
   @switch (state().status) {
@@ -30,7 +28,7 @@
     @case ('empty') {
       <p class="record-note">
         <span class="mark mark-expected" aria-hidden="true"></span>
-        <span>No groups yet. Select <strong>Update with latest records</strong> to create them.</span>
+        <span>No groups yet. They appear here when the first update finishes.</span>
       </p>
     }
     @case ('error') {

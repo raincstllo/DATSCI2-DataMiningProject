@@ -10,44 +10,59 @@
         <p class="muted">{{ description() }}</p>
       }
     </div>
-    <button type="button" class="btn" (click)="run()" [disabled]="running()">
-      {{ running() ? 'Working…' : buttonLabel() }}
-    </button>
   </div>
 
-  <p class="visually-hidden" role="status" aria-live="polite">{{ liveStatus() }}</p>
+  <!-- shown to everyone and read out by screen readers when it changes -->
+  <p class="run-state" role="status" aria-live="polite">
+    <span
+      class="mark"
+      [class.mark-expected]="running() || queued()"
+      [class.step-pulse]="running() || queued()"
+      [class.mark-attention]="job()?.status === 'failed'"
+      aria-hidden="true"
+    ></span>
+    <span>{{ state() }}</span>
+  </p>
 
-  @if (runError(); as message) {
-    <p class="alert alert-error" role="alert">{{ message }}</p>
+  @if (live.unreachable()) {
+    <p class="alert alert-error" role="alert">
+      Can't reach the backend to check for updates. Check that it is running.
+    </p>
   }
 
   @if (job(); as j) {
-    @if (j.type !== type()) {
-      <p class="alert">
-        Another analysis ({{ j.type }}) is running. This one can start when it finishes.
-      </p>
-    }
-    @if (headingLevel() === 3) {
-      <h4>Pipeline steps</h4>
-    } @else {
-      <h3>Pipeline steps</h3>
-    }
-    <ol class="steps">
-      @for (s of steps(); track s.key) {
-        <li [class.step-error]="s.error">
-          <span class="mark" [class.mark-attention]="s.error" aria-hidden="true"></span>
-          {{ s.text }}
-        </li>
+    @if (j.status === 'running') {
+      @if (headingLevel() === 3) {
+        <h4>Pipeline steps</h4>
+      } @else {
+        <h3>Pipeline steps</h3>
       }
-      @if (j.status === 'running') {
-        <li class="step-pending">
-          <span class="mark mark-expected step-pulse" aria-hidden="true"></span>
-          {{ finishing() ? 'Closing Spark and loading results' : 'Working on the next step' }}
-        </li>
-      }
-    </ol>
+      <ng-container *ngTemplateOutlet="stepList" />
+    } @else if (steps().length) {
+      <details class="last-run" [open]="j.status === 'failed'">
+        <summary>Pipeline steps from the last update</summary>
+        <ng-container *ngTemplateOutlet="stepList" />
+      </details>
+    }
     @if (j.status === 'failed' && j.error) {
-      <p class="alert alert-error">Analysis failed: {{ j.error }}</p>
+      <p class="alert alert-error">Update failed: {{ j.error }}</p>
     }
+
+    <ng-template #stepList>
+      <ol class="steps">
+        @for (s of steps(); track s.key) {
+          <li [class.step-error]="s.error" [class.step-section]="s.section">
+            <span class="mark" [class.mark-attention]="s.error" aria-hidden="true"></span>
+            {{ s.text }}
+          </li>
+        }
+        @if (j.status === 'running') {
+          <li class="step-pending">
+            <span class="mark mark-expected step-pulse" aria-hidden="true"></span>
+            {{ finishing() ? 'Closing Spark and loading results' : 'Working on the next step' }}
+          </li>
+        }
+      </ol>
+    </ng-template>
   }
 </section>

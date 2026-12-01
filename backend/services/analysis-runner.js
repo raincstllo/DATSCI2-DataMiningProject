@@ -1,22 +1,29 @@
 // Launches the Python pipeline as a child process and tracks its progress in memory.
+// the analysis runs on its own: shortly after records change, and once when the server starts.
+// one run does both analyses (retention and revenue) so the data is only cleaned once
 const { spawn } = require('child_process');
 const { randomUUID } = require('crypto');
 const readline = require('readline');
 const config = require('../config');
 
-// Must match ANALYSES in analysis/run.py.
+// The saved result types. Must match ANALYSES in analysis/run.py.
 const ANALYSES = {
   retention: 'Patient retention segments (K-Means)',
   revenue: 'Revenue forecast (Random Forest) and service combinations (Apriori)',
 };
 
-const MAX_JOBS_KEPT = 20;
+// wait this long after the last change before running, so several quick edits
+// (e.g. adding a patient and then their visit) start one run instead of many
+const DEBOUNCE_MS = 5000;
 // the python script doesn't need the login secrets, so we remove them before starting it
 const SECRET_ENV = ['JWT_SECRET', 'OWNER_PASSWORD_HASH', 'OWNER_USERNAME'];
-// jobs are kept in memory (not the database) since we only need them while the page is open
-const jobs = new Map();
-// only one analysis can run at a time, since spark uses a lot of memory
-let runningJobId = null;
+// only the latest run is kept, in memory, since the page only shows the latest one.
+// only one run can go at a time, since spark uses a lot of memory
+let lastJob = null;
+// a run is waiting for the debounce timer
+let timer = null;
+// records changed while a run was going, so run again once it finishes
+let rerunAfter = false;
 
 function publicJob(job) {
   const { child, timer, ...rest } = job;
@@ -37,21 +44,39 @@ function killTree(child) {
   }
 }
 
+function isRunning() {
+  return lastJob?.status === 'running';
+}
+
 function finish(job, status, error) {
   if (job.status !== 'running') return;
   clearTimeout(job.timer);
   job.status = status;
   job.finishedAt = new Date().toISOString();
   if (error) job.error = error;
-  runningJobId = null;
+  if (rerunAfter) {
+    rerunAfter = false;
+    requestRun('records changed');
+  }
 }
 
-function start(type) {
-  if (runningJobId) return { conflict: publicJob(jobs.get(runningJobId)) };
+/** Ask for a run. Waits DEBOUNCE_MS, or until the current run ends, so changes are batched. */
+function requestRun(reason) {
+  if (isRunning()) {
+    rerunAfter = true;
+    return;
+  }
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    timer = null;
+    start(reason);
+  }, DEBOUNCE_MS);
+}
 
+function start(reason) {
   const job = {
     id: randomUUID(),
-    type,
+    reason,
     status: 'running',
     startedAt: new Date().toISOString(),
     finishedAt: null,
@@ -59,10 +84,10 @@ function start(type) {
     error: null,
   };
 
-  // Argument array with an allowlisted type, no shell.
+  // Argument array with a fixed argument, no shell.
   // this is safer than building a command string like "python run.py " + type, because
   // someone could sneak extra commands into that string (command injection)
-  const child = spawn(config.analysisPython, [config.analysisScript, type], {
+  const child = spawn(config.analysisPython, [config.analysisScript, 'all'], {
     cwd: config.root,
     env: childEnv(),
     shell: false,
@@ -76,7 +101,7 @@ function start(type) {
   }, config.analysisTimeoutMs);
 
   // python prints one JSON line per step (see log_step in common.py). we read them as they
-  // come in and save them on the job, and the frontend asks for the job every second to show progress
+  // come in and save them on the job, and the frontend asks for the status every second to show progress
   readline.createInterface({ input: child.stdout }).on('line', (line) => {
     let event;
     try {
@@ -96,15 +121,15 @@ function start(type) {
     else finish(job, 'failed', job.error || `Analysis exited with code ${code}`);
   });
 
-  jobs.set(job.id, job);
-  runningJobId = job.id;
-  while (jobs.size > MAX_JOBS_KEPT) jobs.delete(jobs.keys().next().value);
-  return { job: publicJob(job) };
+  lastJob = job;
 }
 
-function get(id) {
-  const job = jobs.get(id);
-  return job ? publicJob(job) : null;
+/** What the dashboards show: the latest run and whether another one is waiting. */
+function status() {
+  return {
+    job: lastJob ? publicJob(lastJob) : null,
+    queued: timer !== null || rerunAfter,
+  };
 }
 
-module.exports = { ANALYSES, start, get };
+module.exports = { ANALYSES, requestRun, status };

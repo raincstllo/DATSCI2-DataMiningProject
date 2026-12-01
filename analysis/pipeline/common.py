@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 # python and the backend share the same .env file, so the database link is only written once
 load_dotenv(ROOT / 'backend' / '.env')
 
+# how many saved runs to keep per analysis type in the results collection
+KEEP_RESULTS = 3
+
 # kept as globals so we only make one spark session and one db connection per run
 _spark = None
 _client = None
@@ -73,7 +76,14 @@ def save_result(result_type, payload, metrics):
         'payload': payload,
         'metrics': metrics,
     }
-    inserted = get_db().results.insert_one(doc)
+    results = get_db().results
+    inserted = results.insert_one(doc)
+    # the analysis runs after every change, so only the newest few runs are kept.
+    # old ones are deleted because they hold patient names and numbers (follow-up list)
+    old = results.find({'type': result_type}, {'_id': 1}).sort('generated_at', -1).skip(KEEP_RESULTS)
+    old_ids = [d['_id'] for d in old]
+    if old_ids:
+        results.delete_many({'_id': {'$in': old_ids}})
     return inserted.inserted_id
 
 
