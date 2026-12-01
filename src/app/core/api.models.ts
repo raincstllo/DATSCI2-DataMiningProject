@@ -57,6 +57,21 @@ export interface RetentionPatient {
   recency_days: number;
 }
 
+export type FollowUpKind = 'Denture' | 'Cleaning';
+
+/** A patient due for a denture or cleaning follow-up (the clinic's own timeframes). */
+export interface FollowUp {
+  patient_id: string;
+  name: string;
+  contact_number: string | null;
+  kind: FollowUpKind;
+  /** Date of the denture visit or last cleaning this follow-up is for. */
+  service_date: string;
+  due_date: string;
+  days_overdue: number;
+  last_visit: string;
+}
+
 export interface EtlReport {
   as_of: string;
   rows_loaded: number;
@@ -155,6 +170,8 @@ export interface RetentionResult {
     as_of: string;
     segments: RetentionSegment[];
     patients: RetentionPatient[];
+    /** Missing in results saved before the follow-up list existed. */
+    follow_ups?: FollowUp[];
   };
   metrics: {
     algorithm: string;
@@ -165,5 +182,12 @@ export interface RetentionResult {
     silhouette_by_k: Record<string, number>;
     inertia: number;
     etl: EtlReport;
+    follow_up_rules?: {
+      denture_due_months: number;
+      cleaning_due_months: number;
+      stop_after_months: number;
+      denture_due: number;
+      cleaning_due: number;
+    };
   };
 }

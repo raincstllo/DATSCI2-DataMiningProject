@@ -16,5 +16,5 @@ export const SEGMENT_DESCRIPTIONS: Record<SegmentName, string> = {
 export const SEGMENT_ACTIONS: Record<SegmentName, string> = {
   Frequent: 'Thank them, remind them of routine cleanings, and give them priority slots.',
   Infrequent: 'Send a check-up reminder around 6 months after their last visit.',
-  Inactive: 'Call or message them personally to invite them back for a check-up.',
+  Inactive: 'No outreach needed. The clinic stops follow-ups a year after the last visit; welcome them back if they book.',
 };

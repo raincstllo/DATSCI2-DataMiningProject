@@ -7,6 +7,7 @@ import { SEGMENT_ACTIONS, SEGMENT_DESCRIPTIONS, SEGMENT_LABELS } from '../../cor
 import { Pager } from '../../shared/pager';
 import { RunPanel } from '../../shared/run-panel/run-panel';
 import { ToothStrip } from '../../shared/tooth-strip';
+import { FollowUpDue } from './follow-up-due';
 
 type SortKey = 'spend' | 'recency' | 'name';
 
@@ -17,7 +18,7 @@ const SEGMENTS: SegmentName[] = ['Inactive', 'Infrequent', 'Frequent'];
 /** Owner view of the retention clustering: who to contact and how. */
 @Component({
   selector: 'app-retention',
-  imports: [RouterLink, RunPanel, Pager, ToothStrip],
+  imports: [RouterLink, RunPanel, Pager, ToothStrip, FollowUpDue],
   templateUrl: './retention.html',
   styleUrl: './retention.css',
 })

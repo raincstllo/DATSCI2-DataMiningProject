@@ -5,8 +5,8 @@
     <div>
       <h1>Follow-ups</h1>
       <p class="lead">
-        Who to contact, based on how recently and how often each patient visits and how much they have
-        spent.
+        Who is due for a denture or cleaning follow-up, and how patients group by how recently and how
+        often they visit and how much they have spent.
       </p>
     </div>
     @if (result(); as r) {
@@ -34,12 +34,14 @@
     @case ('error') {
       <p class="record-note record-note-error" role="alert">
         <span class="mark mark-attention" aria-hidden="true"></span>
-        <span>The follow-up list could not be loaded. Check that the backend is running, then reload the page.</span>
+        <span>The follow-ups could not be loaded. Check that the backend is running, then reload the page.</span>
       </p>
     }
   }
 
   @if (result()) {
+    <app-follow-up-due />
+
     <section aria-labelledby="groups-heading">
       <h2 id="groups-heading" class="visually-hidden">Patient groups</h2>
       <ul class="figures groups">
@@ -71,7 +73,7 @@
     </section>
 
     <section class="record-cell" aria-labelledby="followup-heading">
-      <h2 id="followup-heading" tabindex="-1">Follow-up list</h2>
+      <h2 id="followup-heading" tabindex="-1">Patients by group</h2>
 
       <div class="filters">
         <div class="field">
@@ -114,9 +116,9 @@
 
       @if (pageRows().length) {
         <!-- Desktop and tablet: the full table. -->
-        <div class="table-wrap list-table" tabindex="0" role="region" aria-label="Follow-up list table">
+        <div class="table-wrap list-table" tabindex="0" role="region" aria-label="Patients by group table">
           <table>
-            <caption class="visually-hidden">Follow-up list, {{ rangeText() }}</caption>
+            <caption class="visually-hidden">Patients by group, {{ rangeText() }}</caption>
             <thead>
               <tr>
                 <th scope="col">Name</th>
@@ -165,7 +167,7 @@
         </div>
 
         <!-- Phones: one call row per patient. -->
-        <ul class="call-list" aria-label="Follow-up list">
+        <ul class="call-list" aria-label="Patients by group">
           @for (p of pageRows(); track p.patient_id || p.name) {
             <li class="call-row">
               <div class="call-top">
@@ -206,7 +208,7 @@
         [page]="page()"
         [total]="filtered().length"
         [pageSize]="pageSize"
-        label="Follow-up list pages"
+        label="Patients by group pages"
         (pageChange)="page.set($event)"
       />
     </section>

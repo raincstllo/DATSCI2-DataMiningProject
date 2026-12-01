@@ -1,0 +1,147 @@
+<section class="record-cell" aria-labelledby="due-heading">
+  <h2 id="due-heading" tabindex="-1">Due for follow-up</h2>
+  <p class="muted due-rules">
+    Denture patients 1 month after their denture, until they have a denture adjustment (up to 1
+    year). Cleaning patients 6 months after their last cleaning, unless their last visit was over a
+    year ago.
+  </p>
+
+  <div class="filters">
+    <div class="field">
+      <label for="due-kind">Show</label>
+      <select id="due-kind" [value]="kindFilter()" (change)="setKind($any($event.target).value)">
+        <option value="all" [selected]="kindFilter() === 'all'">
+          All ({{ fmt.number(counts().all) }})
+        </option>
+        <option value="Denture" [selected]="kindFilter() === 'Denture'">
+          Denture checks ({{ fmt.number(counts().Denture) }})
+        </option>
+        <option value="Cleaning" [selected]="kindFilter() === 'Cleaning'">
+          Cleanings ({{ fmt.number(counts().Cleaning) }})
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <p role="status" class="list-status">
+    <span>{{ message() ? message() + ' ' : '' }}{{ rangeText() }}</span>
+  </p>
+  @if (error(); as e) {
+    <p class="alert alert-error" role="alert">{{ e }}</p>
+  }
+
+  @if (pageRows().length) {
+    <!-- Desktop and tablet: the full table. -->
+    <div
+      class="table-wrap list-table"
+      tabindex="0"
+      role="region"
+      aria-label="Due for follow-up table"
+    >
+      <table>
+        <caption class="visually-hidden">
+          Due for follow-up,
+          {{
+            rangeText()
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Contact number</th>
+            <th scope="col">Follow-up</th>
+            <th scope="col">For visit on</th>
+            <th scope="col">Due since</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of pageRows(); track key(f)) {
+            <tr>
+              <th scope="row">
+                <a [routerLink]="['/patients', f.patient_id]">{{ f.name }}</a>
+              </th>
+              <td>
+                @if (f.contact_number) {
+                  <a [href]="'tel:' + f.contact_number">{{ fmt.phone(f.contact_number) }}</a>
+                } @else {
+                  <span class="muted">No number</span>
+                }
+              </td>
+              <td>{{ labels[f.kind] }}</td>
+              <td>{{ fmt.date(f.service_date) }}</td>
+              <td>
+                {{ fmt.date(f.due_date) }}
+                <span class="muted">({{ overdueText(f) }})</span>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  [disabled]="busy()"
+                  (click)="remove(f)"
+                >
+                  Remove
+                  <span class="visually-hidden"
+                    >{{ f.name }} from the {{ labels[f.kind] }} list</span
+                  >
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Phones: one call row per follow-up. -->
+    <ul class="call-list" aria-label="Due for follow-up">
+      @for (f of pageRows(); track key(f)) {
+        <li class="call-row">
+          <div class="call-top">
+            <span class="call-name"
+              ><a [routerLink]="['/patients', f.patient_id]">{{ f.name }}</a></span
+            >
+            <span>{{ labels[f.kind] }}</span>
+          </div>
+          @if (f.contact_number) {
+            <a class="call-btn" [href]="'tel:' + f.contact_number">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M5.6 3.5h3l1.6 4.2-2 1.4a10.5 10.5 0 0 0 6.7 6.7l1.4-2 4.2 1.6v3a1.6 1.6 0 0 1-1.7 1.6A16.5 16.5 0 0 1 4 5.2a1.6 1.6 0 0 1 1.6-1.7z"
+                />
+              </svg>
+              <span
+                ><span class="visually-hidden">Call </span>{{ fmt.phone(f.contact_number) }}</span
+              >
+            </a>
+          }
+          <p class="call-meta">
+            Visit on {{ fmt.date(f.service_date) }} · due {{ fmt.date(f.due_date) }} ({{
+              overdueText(f)
+            }})
+          </p>
+          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="remove(f)">
+            Remove
+            <span class="visually-hidden">{{ f.name }} from the {{ labels[f.kind] }} list</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <app-pager
+    [page]="page()"
+    [total]="filtered().length"
+    [pageSize]="pageSize"
+    label="Due for follow-up pages"
+    (pageChange)="page.set($event)"
+  />
+
+  <app-confirm-dialog
+    #removeDialog
+    heading="Remove from the follow-up list?"
+    [message]="dialogMessage()"
+    [danger]="false"
+    confirmLabel="Remove from list"
+  />
+</section>

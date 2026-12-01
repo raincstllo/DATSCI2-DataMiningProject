@@ -225,3 +225,14 @@
     border-top: 1px solid var(--rule-fine);
   }
 }
+
+/* Due for follow-up: the rule line under the heading, and the remove button on phones */
+.due-rules {
+  max-width: 70ch;
+  margin: 0 0 1rem;
+}
+
+.call-row > .btn {
+  justify-self: start;
+  margin-top: 0.5rem;
+}
