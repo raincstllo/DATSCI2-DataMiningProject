@@ -46,6 +46,9 @@ const STEP_TEXT: Record<string, (s: JobStep) => string> = {
       ? `Forecast ${formatMonth(months[0])} to ${formatMonth(months[months.length - 1])}`
       : 'Forecast the next months';
   },
+  price_history: (s) =>
+    `Summarised the monthly price of ${num(s['services'])} services ` +
+    `(${num(s['changed'])} changed between the first and last 3 months)`,
   apriori: (s) =>
     `Found ${num(s['rules'])} service combinations in ${num(s['baskets'])} patient histories ` +
     'with Apriori',

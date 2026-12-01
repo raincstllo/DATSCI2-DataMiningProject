@@ -15,6 +15,7 @@ import {
 import { ResultsStore } from '../../core/results.store';
 import { RunPanel } from '../../shared/run-panel/run-panel';
 import { ToothStrip } from '../../shared/tooth-strip';
+import { PriceHistory } from './price-history';
 
 const HISTORY_MONTHS = 12;
 const TOP_SERVICES = 5;
@@ -28,7 +29,7 @@ const roundPeso = (n: number): string => formatPeso(Math.round(n / 1000) * 1000)
 /** Owner view of the revenue analysis: what to expect and what to prepare for. */
 @Component({
   selector: 'app-revenue',
-  imports: [BaseChartDirective, RunPanel, RouterLink, ToothStrip],
+  imports: [BaseChartDirective, RunPanel, RouterLink, ToothStrip, PriceHistory],
   providers: [provideCharts(withDefaultRegisterables())],
   templateUrl: './revenue.html',
   styleUrl: './revenue.css',

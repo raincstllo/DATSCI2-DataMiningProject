@@ -210,3 +210,17 @@
     padding: 1rem;
   }
 }
+
+/* Service prices over time */
+.price-note {
+  margin: 0 0 1rem;
+}
+
+.period {
+  display: block;
+  font-size: 0.8125rem;
+}
+
+.price-pick {
+  margin-top: 1.5rem;
+}

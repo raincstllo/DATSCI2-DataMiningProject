@@ -1,0 +1,127 @@
+@if (prices(); as p) {
+  <section class="record-cell record-wide" aria-labelledby="prices-heading">
+    <h2 id="prices-heading">Service prices over time</h2>
+    <p class="cell-note price-note">
+      <span class="mark mark-expected" aria-hidden="true"></span>
+      <span>
+        Prices are shown, not predicted. They change with things outside the clinic, such as fuel
+        costs, pandemics or wars, which the records can't foresee. The expected revenue above
+        assumes prices stay about where they are now.
+      </span>
+    </p>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Price change per service table">
+      <table>
+        <caption class="visually-hidden">
+          Average price per service in the first and last
+          {{
+            p.period_months
+          }}
+          months with records
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Service</th>
+            <th scope="col" class="num">First {{ p.period_months }} months</th>
+            <th scope="col" class="num">Last {{ p.period_months }} months</th>
+            <th scope="col" class="num">Change</th>
+            <th scope="col" class="num">Lowest to highest</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of p.services; track s.service) {
+            <tr>
+              <th scope="row">{{ s.service }}</th>
+              <td class="num">
+                @if (s.first_period; as f) {
+                  {{ fmt.peso(f.avg) }}
+                  <span class="muted period">{{ periodText(s, 'first_period') }}</span>
+                } @else {
+                  —
+                }
+              </td>
+              <td class="num">
+                @if (s.last_period; as l) {
+                  {{ fmt.peso(l.avg) }}
+                  <span class="muted period">{{ periodText(s, 'last_period') }}</span>
+                } @else {
+                  —
+                }
+              </td>
+              <td class="num">{{ fmt.change(s.change) }}</td>
+              <td class="num">{{ fmt.peso(s.low) }} to {{ fmt.peso(s.high) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (selected(); as s) {
+      <div class="filters price-pick">
+        <div class="field">
+          <label for="price-service">Show price history for</label>
+          <select id="price-service" (change)="pick($any($event.target).value)">
+            @for (o of p.services; track o.service) {
+              <option [value]="o.service" [selected]="o.service === s.service">
+                {{ o.service }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <p class="legend">
+        <span><span class="mark" aria-hidden="true"></span>Average price that month</span>
+        <span><span class="band" aria-hidden="true"></span>Lowest to highest price (shaded)</span>
+      </p>
+      <div class="chart-box">
+        <canvas
+          baseChart
+          type="line"
+          role="img"
+          [attr.aria-label]="chartLabel()"
+          [data]="chartData()"
+          [options]="chartOptions()"
+        ></canvas>
+      </div>
+      <details>
+        <summary>Show data table</summary>
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="s.service + ' monthly price table'"
+        >
+          <table>
+            <caption class="visually-hidden">
+              Monthly price of
+              {{
+                s.service
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Month</th>
+                <th scope="col" class="num">Average</th>
+                <th scope="col" class="num">Lowest</th>
+                <th scope="col" class="num">Highest</th>
+                <th scope="col" class="num">Times done</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of rows(); track r.month) {
+                <tr>
+                  <th scope="row">{{ fmt.month(r.month) }}</th>
+                  <td class="num">{{ fmt.peso(r.avg) }}</td>
+                  <td class="num">{{ fmt.peso(r.low) }}</td>
+                  <td class="num">{{ fmt.peso(r.high) }}</td>
+                  <td class="num">{{ r.lines }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    }
+  </section>
+}
