@@ -16,7 +16,7 @@ const plural = (n: number, one: string, many: string): string =>
   selector: 'app-deletion-due',
   imports: [ConfirmDialog],
   templateUrl: './deletion-due.html',
-  styleUrl: './patients.css',
+  styleUrls: ['./patients.css', './deletion-due.css'],
 })
 export class DeletionDue implements OnInit {
   private readonly records = inject(RecordsService);
@@ -43,15 +43,23 @@ export class DeletionDue implements OnInit {
     const picked = this.items().filter((p) => this.selected().has(p.patient_id));
     return {
       patients: picked.length,
-      visits: picked.reduce((n, p) => n + p.visits, 0),
+      whole: picked.filter((p) => p.whole_record).length,
+      visits: picked.reduce((n, p) => n + p.old_visits, 0),
       attachments: picked.reduce((n, p) => n + p.attachments, 0),
     };
   });
   protected readonly confirmText = computed(() => {
     const t = this.totals();
+    const kept = t.patients - t.whole;
+    const records = t.whole
+      ? ` ${plural(t.whole, 'patient record is', 'patient records are')} removed entirely.`
+      : '';
+    const stays = kept
+      ? ` ${plural(kept, 'patient keeps', 'patients keep')} their newer visits.`
+      : '';
     return (
-      `${plural(t.patients, 'patient', 'patients')}, ${plural(t.visits, 'visit', 'visits')} and ` +
-      `${plural(t.attachments, 'attachment', 'attachments')} will be deleted permanently. This cannot be undone.`
+      `${plural(t.visits, 'visit', 'visits')} and ${plural(t.attachments, 'attachment', 'attachments')} ` +
+      `will be deleted permanently.${records}${stays} This cannot be undone.`
     );
   });
 
@@ -108,11 +116,14 @@ export class DeletionDue implements OnInit {
         this.busy.set(false);
         this.selected.set(new Set());
         const skipped = r.skipped
-          ? ` ${plural(r.skipped, 'patient was', 'patients were')} no longer due and kept.`
+          ? ` ${plural(r.skipped, 'patient had', 'patients had')} nothing past retention any more.`
+          : '';
+        const whole = r.patients
+          ? ` ${plural(r.patients, 'whole patient record was', 'whole patient records were')} removed.`
           : '';
         this.message.set(
-          `Deleted ${plural(r.patients, 'patient', 'patients')}, ${plural(r.visits, 'visit', 'visits')} and ` +
-            `${plural(r.attachments, 'attachment', 'attachments')}.${skipped}`,
+          `Deleted ${plural(r.visits, 'visit', 'visits')} and ${plural(r.attachments, 'attachment', 'attachments')}.` +
+            `${whole}${skipped}`,
         );
         this.load();
         this.deleted.emit();

@@ -95,7 +95,7 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// records past the 10-year retention period, for the owner to review before deleting.
+// visits past the 10-year retention period, for the owner to review before deleting.
 // these two routes come before '/:id' so "expired" isn't read as a patient ID
 router.get('/expired', async (req, res, next) => {
   try {
@@ -103,7 +103,7 @@ router.get('/expired', async (req, res, next) => {
     res.json({
       retention_years: retention.RETENTION_YEARS,
       cutoff: cutoff.toISOString().slice(0, 10),
-      items: items.map(({ visit_ids, ...item }) => item),
+      items: items.map(({ old_visit_ids, ...item }) => item),
     });
   } catch (err) {
     next(err);

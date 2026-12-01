@@ -19,7 +19,7 @@
     <p class="record-note">
       <span class="mark mark-attention" aria-hidden="true"></span>
       <span>
-        {{ fmt.number(n) }} patient {{ n === 1 ? 'record is' : 'records are' }} past the 10-year retention period.
+        {{ fmt.number(n) }} {{ n === 1 ? 'patient has' : 'patients have' }} visits past the 10-year retention period.
         <a routerLink="/patients" fragment="due-deletion">Review {{ n === 1 ? 'it' : 'them' }} on the Patients page</a>.
       </span>
     </p>

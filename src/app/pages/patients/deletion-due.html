@@ -4,9 +4,9 @@
 
     @if (data(); as d) {
       <p class="muted due-lead">
-        Records are kept for {{ d.retention_years }} years after a patient's last visit. These
-        patients' last visit was before {{ date(d.cutoff) }}. Deleting removes the patient, all
-        their visits and their X-rays and photos.
+        Visit records are kept for {{ d.retention_years }} years. These patients have visits from
+        before {{ date(d.cutoff) }}. Deleting removes those visits with their X-rays and photos. If
+        every visit is that old, the whole patient record is removed too.
       </p>
     }
 
@@ -21,6 +21,7 @@
         <label class="due-row due-all">
           <input
             type="checkbox"
+            class="check"
             [checked]="allSelected()"
             [indeterminate]="someSelected()"
             (change)="toggleAll($any($event.target).checked)"
@@ -30,19 +31,31 @@
         <ul class="due-list">
           @for (p of items(); track p.patient_id) {
             <li>
-              <label class="due-row">
+              <label class="due-row" [class.due-row-on]="selected().has(p.patient_id)">
                 <input
                   type="checkbox"
+                  class="check"
                   [checked]="selected().has(p.patient_id)"
                   (change)="toggle(p.patient_id, $any($event.target).checked)"
                 />
                 <span class="due-text">
-                  <strong>{{ p.name }}</strong>
-                  <span class="muted">{{ p.patient_id }}</span>
+                  <span class="due-name">
+                    <strong>{{ p.name }}</strong>
+                    <span class="muted">{{ p.patient_id }}</span>
+                    <span class="due-tag">{{
+                      p.whole_record ? 'Whole record' : 'Old visits only'
+                    }}</span>
+                  </span>
                   <span class="due-meta">
-                    Last visit {{ date(p.last_visit) }} ·
-                    {{ plural(p.visits, 'visit', 'visits') }} ·
-                    {{ plural(p.attachments, 'attachment', 'attachments') }}
+                    @if (p.whole_record) {
+                      {{ plural(p.old_visits, 'visit', 'visits') }}, last on
+                      {{ date(p.last_old_visit) }}
+                    } @else {
+                      {{ plural(p.old_visits, 'visit', 'visits') }} up to
+                      {{ date(p.last_old_visit) }}. Newer visits stay (last visit
+                      {{ date(p.last_visit) }})
+                    }
+                    · {{ plural(p.attachments, 'attachment', 'attachments') }}
                   </span>
                 </span>
               </label>

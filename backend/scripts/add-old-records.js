@@ -1,5 +1,6 @@
-// Adds a few sample patients whose last visit was more than 10 years ago, so the
-// "Records due for deletion" list on the Patients page can be shown.
+// Adds a few sample patients with visits more than 10 years old, so the "Records due for
+// deletion" list on the Patients page can be shown: three whose whole record is that old,
+// and one who still has a recent visit (only the old visit would be deleted).
 // Usage: npm run seed:old-records (add -- --local to use the local backup database)
 // Running it again skips patients that are already there.
 const mongoose = require('mongoose');
@@ -46,6 +47,20 @@ const SAMPLES = [
       },
     ],
   },
+  {
+    name: 'Teresita Ramos',
+    contact_number: '09191234503',
+    visits: [
+      {
+        date: '2014-05-10',
+        services: [{ nature_of_visit: 'Crown', teeth_operated: ['21'], fee: 5500 }],
+      },
+      {
+        date: '2025-09-15',
+        services: [{ nature_of_visit: 'Consultation', teeth_operated: [], fee: 300 }],
+      },
+    ],
+  },
 ];
 
 async function main() {
@@ -74,7 +89,7 @@ async function main() {
       }
       added += 1;
     }
-    console.log(`Added ${added} sample patients with records older than 10 years.`);
+    console.log(`Added ${added} sample patients with visits older than 10 years.`);
   } finally {
     await mongoose.disconnect();
   }
