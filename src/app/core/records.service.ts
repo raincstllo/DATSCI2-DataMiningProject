@@ -3,6 +3,8 @@ import { inject, Injectable } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 import {
   Attachment,
+  DeleteExpiredResult,
+  ExpiredList,
   FieldErrors,
   Page,
   Patient,
@@ -58,6 +60,16 @@ export class RecordsService {
 
   updatePatient(id: string, input: PatientInput): Observable<Patient> {
     return this.http.put<Patient>(`/api/patients/${encodeURIComponent(id)}`, input);
+  }
+
+  /** Patients past the 10-year retention period. */
+  listExpired(): Observable<ExpiredList> {
+    return this.http.get<ExpiredList>('/api/patients/expired');
+  }
+
+  /** Permanently deletes these patients with their visits and attachments (server re-checks). */
+  deleteExpired(patientIds: string[]): Observable<DeleteExpiredResult> {
+    return this.http.post<DeleteExpiredResult>('/api/patients/expired/delete', { patient_ids: patientIds });
   }
 
   deletePatient(id: string): Observable<void> {

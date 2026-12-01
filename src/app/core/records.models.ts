@@ -96,3 +96,28 @@ export interface VisitSummary {
   services: number;
   revenue: number;
 }
+
+/** A patient whose last visit is past the retention period, for the owner to review. */
+export interface ExpiredPatient {
+  patient_id: string;
+  name: string;
+  contact_number: string | null;
+  last_visit: string;
+  visits: number;
+  attachments: number;
+}
+
+export interface ExpiredList {
+  retention_years: number;
+  /** A last visit before this date is past retention. */
+  cutoff: string;
+  items: ExpiredPatient[];
+}
+
+export interface DeleteExpiredResult {
+  patients: number;
+  visits: number;
+  attachments: number;
+  /** Requested patients that no longer qualified and were left alone. */
+  skipped: number;
+}

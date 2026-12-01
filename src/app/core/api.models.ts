@@ -80,6 +80,8 @@ export interface EtlReport {
   /** Older results only: rows dropped by the earlier exact-duplicate rule. */
   duplicates_dropped?: number;
   future_rows_dropped: number;
+  /** Rows older than the 10-year retention period; missing in older results. */
+  expired_rows_dropped?: number;
   likely_duplicate_patients: number;
   inconsistent_patient_ids?: number;
   rows_clean: number;

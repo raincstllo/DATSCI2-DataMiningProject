@@ -5,12 +5,13 @@ import { Page, PatientListItem } from '../../core/records.models';
 import { readApiError, RecordsService } from '../../core/records.service';
 import { Pager } from '../../shared/pager';
 import { ToothStrip } from '../../shared/tooth-strip';
+import { DeletionDue } from './deletion-due';
 
 const PAGE_SIZE = 25;
 
 @Component({
   selector: 'app-patient-list',
-  imports: [RouterLink, Pager, ToothStrip],
+  imports: [RouterLink, Pager, ToothStrip, DeletionDue],
   templateUrl: './patient-list.html',
   styleUrl: './patients.css',
 })
@@ -51,6 +52,11 @@ export class PatientList implements OnInit {
 
   protected goTo(page: number): void {
     this.page.set(page);
+    this.load();
+  }
+
+  /** After records past retention are deleted. */
+  protected reload(): void {
     this.load();
   }
 

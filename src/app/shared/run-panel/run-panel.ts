@@ -19,6 +19,8 @@ const STEP_TEXT: Record<string, (s: JobStep) => string> = {
     `Kept ${num(s['kept'])} repeated services (same service, teeth and fee in one visit)`,
   drop_future_dates: (s) =>
     `Removed ${num(s['dropped'])} rows dated after ${formatDate(String(s['cutoff']))}`,
+  drop_expired: (s) =>
+    `Left out ${num(s['dropped'])} rows older than the ${num(s['years'])}-year retention period`,
   clean: (s) =>
     `Clean data ready: ${num(s['rows'])} rows, ${num(s['visits'])} visits, ` +
     `${num(s['patients'])} patients`,
