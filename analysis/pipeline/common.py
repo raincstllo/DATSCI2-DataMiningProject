@@ -48,6 +48,10 @@ def get_spark():
             .appName('dental-clinic-analysis')
             .config('spark.sql.shuffle.partitions', '4')
             .config('spark.sql.session.timeZone', 'UTC')
+            # arrow moves pandas data into spark (and back with toPandas) in one block.
+            # without it, every spark action starts new python workers to re-read the rows,
+            # which is very slow on windows
+            .config('spark.sql.execution.arrow.pyspark.enabled', 'true')
             .config('spark.ui.enabled', 'false')
             .config('spark.ui.showConsoleProgress', 'false')
             .getOrCreate()

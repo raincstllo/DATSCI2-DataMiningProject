@@ -2,6 +2,7 @@
 
 from datetime import date
 
+import pandas as pd
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
@@ -91,8 +92,10 @@ def run_etl(as_of=None):
     report = {'as_of': as_of.isoformat()}
 
     # E (extract): pull the rows out of mongodb and turn them into a spark dataframe
-    rows = extract()
-    df = spark.createDataFrame(rows, SCHEMA)
+    # rows go through a pandas DataFrame so spark can load them with arrow (see get_spark).
+    # cache keeps the loaded rows in memory for the cleaning steps below (Unit: ETL)
+    rows = pd.DataFrame(extract(), columns=SCHEMA.fieldNames())
+    df = spark.createDataFrame(rows, SCHEMA).cache()
     report['rows_loaded'] = df.count()
     log_step('extract', rows=report['rows_loaded'])
 
