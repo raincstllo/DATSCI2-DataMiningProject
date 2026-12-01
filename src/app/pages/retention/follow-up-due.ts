@@ -2,7 +2,7 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AnalysisService } from '../../core/analysis.service';
 import { FollowUp, FollowUpKind } from '../../core/api.models';
-import { formatDate, formatNumber, formatPhone } from '../../core/format';
+import { formatDate, formatNumber, formatPhone, todayIso } from '../../core/format';
 import { readApiError } from '../../core/records.service';
 import { ResultsStore } from '../../core/results.store';
 import { ConfirmDialog } from '../../shared/confirm-dialog';
@@ -82,9 +82,14 @@ export class FollowUpDue {
 
   protected key = keyOf;
 
+  /**
+   * Counted from today's date each time the page shows it, not from when the analysis ran,
+   * so the number stays current even if no records changed for a few days.
+   */
   protected overdueText(f: FollowUp): string {
-    if (f.days_overdue === 0) return 'Due today';
-    return `${formatNumber(f.days_overdue)} ${f.days_overdue === 1 ? 'day' : 'days'} overdue`;
+    const days = Math.max(0, Math.round((Date.parse(todayIso()) - Date.parse(f.due_date)) / 86_400_000));
+    if (days === 0) return 'Due today';
+    return `${formatNumber(days)} ${days === 1 ? 'day' : 'days'} overdue`;
   }
 
   protected setKind(value: string): void {

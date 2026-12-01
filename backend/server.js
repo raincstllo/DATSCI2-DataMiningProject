@@ -69,6 +69,7 @@ mongoose
     // run once at startup so the dashboards match the records, even if they changed
     // while the server was off (e.g. after an import)
     runner.requestRun('server start');
+    runner.scheduleDaily();
   })
   .catch((err) => {
     const code = err.codeName ? ` (${err.codeName} ${err.code})` : '';
