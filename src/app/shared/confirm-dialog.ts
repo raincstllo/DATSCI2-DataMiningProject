@@ -17,12 +17,21 @@ let nextId = 0;
       (close)="onClose()"
     >
       <h2 [id]="uid + '-title'">{{ heading() }}</h2>
-      <p [id]="uid + '-text'">{{ message() }}</p>
+      <div [id]="uid + '-text'">
+        <p>{{ message() }}</p>
+        @if (items().length) {
+          <ul class="confirm-items">
+            @for (item of items(); track $index) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        }
+      </div>
       <div class="actions">
         <button type="button" class="btn btn-secondary" (click)="finish(false)" autofocus>
           Cancel
         </button>
-        <button type="button" class="btn btn-danger" (click)="finish(true)">
+        <button type="button" class="btn" [class.btn-danger]="danger()" (click)="finish(true)">
           {{ confirmLabel() }}
         </button>
       </div>
@@ -33,6 +42,10 @@ export class ConfirmDialog {
   readonly heading = input('Are you sure?');
   readonly message = input('');
   readonly confirmLabel = input('Delete');
+  /** Optional list shown under the message, e.g. the lines a warning is about. */
+  readonly items = input<string[]>([]);
+  /** Red confirm button for destructive actions; set false for a plain "are you sure". */
+  readonly danger = input(true);
 
   /** Keeps ids unique when a page has more than one dialog. */
   protected readonly uid = `confirm-${++nextId}`;

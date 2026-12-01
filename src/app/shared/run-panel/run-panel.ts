@@ -14,7 +14,8 @@ const peso = (v: unknown): string => (typeof v === 'number' ? formatPeso(v) : St
 const STEP_TEXT: Record<string, (s: JobStep) => string> = {
   start: () => 'Pipeline started',
   extract: (s) => `Loaded ${num(s['rows'])} visit rows from MongoDB`,
-  drop_exact_duplicates: (s) => `Removed ${num(s['dropped'])} exact duplicate rows`,
+  repeated_services: (s) =>
+    `Kept ${num(s['kept'])} repeated services (same service, teeth and fee in one visit)`,
   drop_future_dates: (s) =>
     `Removed ${num(s['dropped'])} rows dated after ${formatDate(String(s['cutoff']))}`,
   clean: (s) =>

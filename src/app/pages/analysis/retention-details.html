@@ -148,7 +148,14 @@
       <h3 id="ret-etl-heading">Data cleaning (PySpark)</h3>
       <dl class="counts">
         <div><dt>Rows loaded</dt><dd>{{ fmt.number(r.metrics.etl.rows_loaded) }}</dd></div>
-        <div><dt>Duplicate rows removed</dt><dd>{{ fmt.number(r.metrics.etl.duplicates_dropped) }}</dd></div>
+        @if (r.metrics.etl.repeated_service_lines !== undefined) {
+          <div>
+            <dt>Repeated services kept</dt>
+            <dd>{{ fmt.number(r.metrics.etl.repeated_service_lines) }}</dd>
+          </div>
+        } @else if (r.metrics.etl.duplicates_dropped !== undefined) {
+          <div><dt>Duplicate rows removed</dt><dd>{{ fmt.number(r.metrics.etl.duplicates_dropped) }}</dd></div>
+        }
         <div><dt>Future-dated rows removed</dt><dd>{{ fmt.number(r.metrics.etl.future_rows_dropped) }}</dd></div>
         <div class="count-total"><dt>Clean rows</dt><dd>{{ fmt.number(r.metrics.etl.rows_clean) }}</dd></div>
         <div><dt>Visits</dt><dd>{{ fmt.number(r.metrics.etl.visits_clean) }}</dd></div>

@@ -560,6 +560,11 @@ dialog.confirm {
   padding: 1.25rem;
 }
 
+.confirm-items {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
 dialog.confirm::backdrop {
   background: rgb(0 0 0 / 0.5);
 }
