@@ -6,6 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon -L server.js",
+    "dev:local": "nodemon -L server.js --local",
+    "sync:local": "node scripts/sync-local-db.js",
     "import:visits": "node scripts/import-visits.js",
     "setup-owner": "node scripts/setup-owner.js",
     "start": "node server.js",
