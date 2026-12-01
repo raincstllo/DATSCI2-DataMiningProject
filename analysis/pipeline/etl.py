@@ -7,22 +7,14 @@ from pyspark.sql import types as T
 
 from .common import get_db, get_spark, log_step
 
-RAW_FIELDS = [
-    'visit_id',
-    'patient_id',
-    'name',
-    'contact_number',
-    'date_visited',
-    'nature_of_visit',
-    'teeth_operated',
-    'fee',
-]
-
 # we give spark the column types ourselves instead of letting it guess,
 # so dates stay real dates and fees stay numbers
 SCHEMA = T.StructType(
     [
         T.StructField('visit_id', T.StringType(), False),
+        # position of the service inside its visit (0, 1, 2...). it keeps repeated services
+        # apart, e.g. two crowns at the same fee in one visit stay two rows
+        T.StructField('line', T.IntegerType(), False),
         T.StructField('patient_id', T.StringType(), False),
         T.StructField('name', T.StringType(), False),
         T.StructField('contact_number', T.StringType(), True),  # optional
@@ -40,11 +32,12 @@ def extract():
     `_id` is dropped in the projection, before Spark sees the data.
     """
     # mongodb aggregation:
-    # - $unwind splits a visit with many services into one row per service
+    # - $unwind splits a visit with many services into one row per service,
+    #   and includeArrayIndex records each service's position in the visit as 'line'
     # - $lookup is like a SQL join, it attaches the patient's info using patient_id
     # - $project picks only the columns we need and renames them
     pipeline = [
-        {'$unwind': '$services'},
+        {'$unwind': {'path': '$services', 'includeArrayIndex': 'line'}},
         {
             '$lookup': {
                 'from': 'patients',
@@ -58,6 +51,7 @@ def extract():
             '$project': {
                 '_id': 0,
                 'visit_id': 1,
+                'line': 1,
                 'patient_id': 1,
                 'name': '$patient.name',
                 'contact_number': '$patient.contact_number',
@@ -73,6 +67,7 @@ def extract():
         rows.append(
             (
                 doc['visit_id'],
+                int(doc['line']),
                 doc['patient_id'],
                 doc['name'],
                 doc.get('contact_number'),
@@ -97,17 +92,28 @@ def run_etl(as_of=None):
     report['rows_loaded'] = df.count()
     log_step('extract', rows=report['rows_loaded'])
 
-    # T (transform): the cleaning steps below. each one logs how many rows it removed
+    # T (transform): the cleaning steps below. each one logs how many rows it found or removed
     # so the owner can see it happening in the UI
 
-    # Exact duplicate rows are double entries: keep one copy.
-    deduped = df.dropDuplicates(RAW_FIELDS)
-    report['duplicates_dropped'] = report['rows_loaded'] - deduped.count()
-    log_step('drop_exact_duplicates', dropped=report['duplicates_dropped'])
+    # Repeated services: the same service, teeth and fee more than once in one visit.
+    # the owner confirms these when saving the visit (e.g. several crowns at the same fee),
+    # so we keep every line and only count the extra copies for the report.
+    # teeth are sorted first so "16, 26" and "26, 16" count as the same
+    same_service = ['visit_id', 'nature_of_visit', 'teeth_key', 'fee']
+    report['repeated_service_lines'] = (
+        df.withColumn('teeth_key', F.array_sort('teeth_operated'))
+        .groupBy(same_service)
+        .count()
+        .filter('count > 1')
+        .agg(F.sum(F.col('count') - 1))
+        .first()[0]
+        or 0
+    )
+    log_step('repeated_services', kept=report['repeated_service_lines'])
 
     # Visits dated after the run date cannot have happened yet.
-    past = deduped.filter(F.col('date_visited') <= F.lit(as_of))
-    report['future_rows_dropped'] = deduped.count() - past.count()
+    past = df.filter(F.col('date_visited') <= F.lit(as_of))
+    report['future_rows_dropped'] = report['rows_loaded'] - past.count()
     log_step('drop_future_dates', dropped=report['future_rows_dropped'], cutoff=as_of)
 
     clean = past.withColumn('patient_key', F.col('patient_id'))

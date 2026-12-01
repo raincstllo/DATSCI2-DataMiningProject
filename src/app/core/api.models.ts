@@ -53,7 +53,10 @@ export interface RetentionPatient {
 export interface EtlReport {
   as_of: string;
   rows_loaded: number;
-  duplicates_dropped: number;
+  /** Extra copies of a service repeated in the same visit; kept, only counted. */
+  repeated_service_lines?: number;
+  /** Older results only: rows dropped by the earlier exact-duplicate rule. */
+  duplicates_dropped?: number;
   future_rows_dropped: number;
   likely_duplicate_patients: number;
   inconsistent_patient_ids?: number;

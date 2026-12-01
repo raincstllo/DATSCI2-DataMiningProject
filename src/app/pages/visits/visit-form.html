@@ -194,5 +194,14 @@
         </div>
       </div>
     </form>
+
+    <app-confirm-dialog
+      #repeatDialog
+      heading="Repeated services"
+      message="These services appear more than once with the same teeth and fee. Each line is counted as a separate service. Save only if the patient really had each one."
+      [items]="repeats()"
+      [danger]="false"
+      confirmLabel="Save anyway"
+    />
   }
 </div>

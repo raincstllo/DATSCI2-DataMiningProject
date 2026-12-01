@@ -6,6 +6,7 @@ import { FlashService } from '../../core/flash.service';
 import { formatPeso, formatPhone, todayIso } from '../../core/format';
 import { PatientListItem, Visit } from '../../core/records.models';
 import { readApiError, RecordsService } from '../../core/records.service';
+import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { ToothStrip } from '../../shared/tooth-strip';
 
 type ServiceRow = FormGroup<{
@@ -19,7 +20,7 @@ const TOOTH = /^([1-4][1-8]|[5-8][1-5])$/;
 
 @Component({
   selector: 'app-visit-form',
-  imports: [ReactiveFormsModule, RouterLink, ToothStrip],
+  imports: [ReactiveFormsModule, RouterLink, ToothStrip, ConfirmDialog],
   templateUrl: './visit-form.html',
   styleUrl: './visit-form.css',
 })
@@ -30,6 +31,7 @@ export class VisitForm implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly route = inject(ActivatedRoute);
   private readonly summaryBox = viewChild<ElementRef<HTMLElement>>('summaryBox');
+  private readonly repeatDialog = viewChild.required<ConfirmDialog>('repeatDialog');
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly id = this.route.snapshot.paramMap.get('id');
@@ -43,6 +45,8 @@ export class VisitForm implements OnInit {
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly summary = signal<{ field: string; text: string }[]>([]);
   protected readonly pageError = signal<string | null>(null);
+  /** Lines shown in the "repeated services" warning, e.g. "Services 2 and 3: Crown, ...". */
+  protected readonly repeats = signal<string[]>([]);
 
   // Patient picker
   protected readonly patient = signal<{ patient_id: string; name: string; contact_number?: string | null } | null>(null);
@@ -169,10 +173,15 @@ export class VisitForm implements OnInit {
     return this.errors()[path];
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     this.pageError.set(null);
     const errors = this.validate();
     if (this.showErrors(errors)) return;
+
+    // several identical lines can be real (e.g. two crowns at the same fee), so we only
+    // ask the owner to confirm. every confirmed line is kept and counted in the analysis
+    this.repeats.set(this.findRepeats());
+    if (this.repeats().length && !(await this.repeatDialog().ask())) return;
 
     const value = this.form.getRawValue();
     const input = {
@@ -197,6 +206,26 @@ export class VisitForm implements OnInit {
         if (!this.showErrors(fields)) this.pageError.set(message);
       },
     });
+  }
+
+  /** Groups service lines that match in every field (service, teeth in any order, fee). */
+  private findRepeats(): string[] {
+    const groups = new Map<string, number[]>();
+    this.rows.controls.forEach((row, i) => {
+      const v = row.getRawValue();
+      const teeth = [...new Set(v.teeth_operated.split(/[,;\s]+/).filter(Boolean).map((t) => t.toUpperCase()))].sort();
+      const key = JSON.stringify([v.nature_of_visit, teeth, Number(v.fee)]);
+      groups.set(key, [...(groups.get(key) ?? []), i]);
+    });
+    return [...groups.entries()]
+      .filter(([, lines]) => lines.length > 1)
+      .map(([key, lines]) => {
+        const [service, teeth, fee] = JSON.parse(key) as [string, string[], number];
+        const nums = lines.map((i) => i + 1);
+        const which = `${nums.slice(0, -1).join(', ')} and ${nums[nums.length - 1]}`;
+        const teethText = teeth.length ? `teeth ${teeth.join(', ')}` : 'no teeth listed';
+        return `Services ${which}: ${service}, ${teethText}, ${formatPeso(fee)}`;
+      });
   }
 
   private validate(): Record<string, string> {
