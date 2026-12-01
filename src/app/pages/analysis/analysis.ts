@@ -7,7 +7,7 @@ import { ToothStrip } from '../../shared/tooth-strip';
 import { RetentionDetails } from './retention-details';
 import { RevenueDetails } from './revenue-details';
 
-/** Technical page: run each pipeline live and see how the results were produced. */
+/** Technical page: watch the pipeline run live and see how the results were produced. */
 @Component({
   selector: 'app-analysis',
   imports: [RouterLink, RunPanel, RetentionDetails, RevenueDetails, ToothStrip],
@@ -29,17 +29,15 @@ import { RevenueDetails } from './revenue-details';
         </div>
       </div>
 
+      <app-run-panel
+        heading="Live analysis pipeline"
+        description="Runs by itself a few seconds after a patient or visit changes, and when the server starts. It loads the visit records, cleans them once with PySpark, then runs K-Means for patient retention, and the Random Forest forecast and Apriori for revenue."
+      />
+
       <section class="part" aria-labelledby="retention-section">
         <div class="part-head">
           <h2 id="retention-section">Patient retention: K-Means clustering</h2>
         </div>
-        <app-run-panel
-          type="retention"
-          idPrefix="run-retention"
-          heading="Run retention analysis"
-          [headingLevel]="3"
-          description="Loads the visit records, cleans them with PySpark, builds recency, frequency and spend features per patient, then runs K-Means. Takes 1 to 2 minutes."
-        />
         <app-retention-details />
       </section>
 
@@ -47,13 +45,6 @@ import { RevenueDetails } from './revenue-details';
         <div class="part-head">
           <h2 id="revenue-section">Revenue: Random Forest forecast and Apriori rules</h2>
         </div>
-        <app-run-panel
-          type="revenue"
-          idPrefix="run-revenue"
-          heading="Run revenue analysis"
-          [headingLevel]="3"
-          description="Loads the visit records, cleans them with PySpark, builds monthly totals and lag features, trains and tests the forecast model, then runs Apriori. Takes 2 to 3 minutes."
-        />
         <app-revenue-details />
       </section>
     </div>

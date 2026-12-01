@@ -1,11 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
-import { AnalysisService } from '../../core/analysis.service';
-import { AnalysisJob, JobStep } from '../../core/api.models';
-import { ResultsStore } from '../../core/results.store';
-import { formatDate, formatMonth, formatNumber, formatPeso } from '../../core/format';
-
-const POLL_MS = 1000;
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, input } from '@angular/core';
+import { JobStep } from '../../core/api.models';
+import { formatDate, formatDateTime, formatMonth, formatNumber, formatPeso } from '../../core/format';
+import { LiveAnalysis } from '../../core/live-analysis.service';
 
 const num = (v: unknown): string => (typeof v === 'number' ? formatNumber(v) : String(v ?? ''));
 const peso = (v: unknown): string => (typeof v === 'number' ? formatPeso(v) : String(v ?? ''));
@@ -13,6 +10,10 @@ const peso = (v: unknown): string => (typeof v === 'number' ? formatPeso(v) : St
 /** Plain-language text for each pipeline step reported by analysis/run.py. */
 const STEP_TEXT: Record<string, (s: JobStep) => string> = {
   start: () => 'Pipeline started',
+  analysis: (s) =>
+    s['name'] === 'retention'
+      ? 'Patient retention: K-Means clustering'
+      : 'Revenue: Random Forest forecast and Apriori rules',
   extract: (s) => `Loaded ${num(s['rows'])} visit rows from MongoDB`,
   drop_exact_duplicates: (s) => `Removed ${num(s['dropped'])} exact duplicate rows`,
   drop_future_dates: (s) =>
@@ -47,95 +48,54 @@ const STEP_TEXT: Record<string, (s: JobStep) => string> = {
   apriori: (s) =>
     `Found ${num(s['rules'])} service combinations in ${num(s['baskets'])} patient histories ` +
     'with Apriori',
-  saved: () => 'Saved results to MongoDB',
+  saved: (s) => `Saved the ${String(s['type'] ?? '')} results to MongoDB`,
   done: () => 'Analysis complete',
   error: (s) => `Failed: ${String(s['message'] ?? 'unknown error')}`,
 };
 
-/** "Run analysis" button with a live list of pipeline steps. */
+/**
+ * Live status of the automatic analysis: whether results are up to date, and the pipeline
+ * steps of the current (or last) run. Runs start on their own when records change.
+ */
 @Component({
   selector: 'app-run-panel',
+  imports: [NgTemplateOutlet],
   templateUrl: './run-panel.html',
   styleUrl: './run-panel.css',
 })
 export class RunPanel {
-  private readonly api = inject(AnalysisService);
-  private readonly store = inject(ResultsStore);
-  private pollTimer: ReturnType<typeof setTimeout> | undefined;
+  protected readonly live = inject(LiveAnalysis);
 
-  readonly type = input.required<'retention' | 'revenue'>();
-  readonly heading = input('Run analysis');
-  readonly buttonLabel = input('Run analysis');
+  readonly heading = input('Live analysis');
   readonly description = input('');
   /** Unique id prefix when several panels share a page. */
   readonly idPrefix = input('run');
   /** Use 3 when the panel sits inside a section that already has an h2. */
   readonly headingLevel = input<2 | 3>(2);
-  readonly completed = output<void>();
 
-  protected readonly job = signal<AnalysisJob | null>(null);
-  protected readonly runError = signal<string | null>(null);
+  protected readonly job = computed(() => this.live.status()?.job ?? null);
   protected readonly running = computed(() => this.job()?.status === 'running');
+  protected readonly queued = computed(() => !this.running() && !!this.live.status()?.queued);
   protected readonly steps = computed(() =>
     (this.job()?.steps ?? []).map((s) => ({
       key: `${s.step}-${s.at}`,
       text: (STEP_TEXT[s.step] ?? (() => s.step))(s),
       error: s.step === 'error',
+      section: s.step === 'analysis',
     })),
   );
   /** The pipeline reported "done" but the process is still shutting Spark down. */
   protected readonly finishing = computed(
     () => this.running() && this.job()?.steps.at(-1)?.step === 'done',
   );
-  protected readonly liveStatus = computed(() => {
+  protected readonly state = computed(() => {
     const job = this.job();
-    if (!job) return '';
-    if (job.status === 'succeeded') return 'Analysis complete. Results updated.';
-    if (job.status === 'failed') return `Analysis failed. ${job.error ?? ''}`;
-    if (this.finishing()) return 'Analysis complete. Closing Spark and loading results.';
-    const last = this.steps().at(-1);
-    return last ? `Running: ${last.text}` : 'Running: starting pipeline';
+    if (!this.live.status()) return 'Checking for updates…';
+    if (this.finishing()) return 'Finishing up and loading the new results…';
+    if (this.running()) return 'Updating with the latest records…';
+    if (this.queued()) return 'Records changed. Updating in a few seconds…';
+    if (!job) return 'Waiting for the first update.';
+    if (job.status === 'failed') return 'The last update failed. It will try again when records change.';
+    return `Up to date. Last updated ${formatDateTime(job.finishedAt ?? job.startedAt)}.`;
   });
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.pollTimer));
-  }
-
-  protected run(): void {
-    this.runError.set(null);
-    this.api.run(this.type()).subscribe({
-      next: (job) => this.track(job),
-      error: (err: unknown) => {
-        // Another run is already going: follow that one instead.
-        if (err instanceof HttpErrorResponse && err.status === 409 && err.error?.job) {
-          this.track(err.error.job as AnalysisJob);
-        } else if (!(err instanceof HttpErrorResponse && err.status === 401)) {
-          this.runError.set('The analysis could not be started. Check that the backend is running.');
-        }
-      },
-    });
-  }
-
-  // polling: while the job is still running, ask the backend for it again every second.
-  // each time we get new steps, the list on screen updates. when it's done we reload the results
-  private track(job: AnalysisJob): void {
-    this.job.set(job);
-    clearTimeout(this.pollTimer);
-    if (job.status === 'running') {
-      this.pollTimer = setTimeout(() => this.poll(job.id), POLL_MS);
-    } else if (job.status === 'succeeded' && (job.type === 'retention' || job.type === 'revenue')) {
-      this.store.load(job.type, true);
-      if (job.type === this.type()) this.completed.emit();
-    }
-  }
-
-  private poll(id: string): void {
-    this.api.job(id).subscribe({
-      next: (job) => this.track(job),
-      error: (err: unknown) => {
-        if (err instanceof HttpErrorResponse && err.status === 401) return;
-        this.runError.set('Lost track of the running analysis. Reload the page to check results.');
-      },
-    });
-  }
 }

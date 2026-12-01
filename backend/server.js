@@ -9,6 +9,7 @@ const authRoutes = require('./routes/auth');
 const analysisRoutes = require('./routes/analysis');
 const patientRoutes = require('./routes/patients');
 const visitRoutes = require('./routes/visits');
+const runner = require('./services/analysis-runner');
 
 // extra NoSQL injection protection on the mongoose side
 mongoose.set('sanitizeFilter', true);
@@ -24,10 +25,21 @@ app.use(cors({ origin: config.frontendOrigin }));
 app.use(express.json({ limit: '10kb' }));
 app.use(rejectOperatorKeys);
 
+// live analysis: after any successful change to patients or visits, ask for a new run.
+// attachments (x-rays, photos) are not used by the analysis, so they don't trigger one
+function rerunOnChange(req, res, next) {
+  if (req.method !== 'GET' && !req.originalUrl.includes('/attachments')) {
+    res.on('finish', () => {
+      if (res.statusCode < 400) runner.requestRun('records changed');
+    });
+  }
+  next();
+}
+
 // login is the only route that doesn't need a token, everything else goes through requireAuth
 app.use('/api/auth', authRoutes);
-app.use('/api/patients', requireAuth, patientRoutes);
-app.use('/api/visits', requireAuth, visitRoutes);
+app.use('/api/patients', requireAuth, rerunOnChange, patientRoutes);
+app.use('/api/visits', requireAuth, rerunOnChange, visitRoutes);
 app.use('/api', requireAuth, analysisRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
@@ -52,6 +64,9 @@ mongoose
   .then(() => {
     console.log('MongoDB connected');
     app.listen(config.port, () => console.log(`Server on http://localhost:${config.port}`));
+    // run once at startup so the dashboards match the records, even if they changed
+    // while the server was off (e.g. after an import)
+    runner.requestRun('server start');
   })
   .catch((err) => {
     const code = err.codeName ? ` (${err.codeName} ${err.code})` : '';

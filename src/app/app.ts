@@ -1,9 +1,10 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { FlashService } from './core/flash.service';
+import { LiveAnalysis } from './core/live-analysis.service';
 
 const SIDEBAR_KEY = 'sidebar';
 
@@ -43,6 +44,10 @@ export class App {
   protected readonly sidebarCollapsed = signal(readSidebarCollapsed());
 
   constructor() {
+    // follow the automatic analysis runs only while signed in
+    const live = inject(LiveAnalysis);
+    effect(() => (this.auth.isLoggedIn() ? live.start() : live.stop()));
+
     inject(Router)
       .events.pipe(
         filter((e) => e instanceof NavigationEnd),

@@ -18,12 +18,19 @@ export interface JobStep {
 
 export interface AnalysisJob {
   id: string;
-  type: string;
+  /** Why the run started, e.g. "records changed" or "server start". */
+  reason: string;
   status: JobStatus;
   startedAt: string;
   finishedAt: string | null;
   steps: JobStep[];
   error: string | null;
+}
+
+export interface AnalysisStatus {
+  job: AnalysisJob | null;
+  /** A run is waiting to start (records just changed). */
+  queued: boolean;
 }
 
 export type SegmentName = 'Frequent' | 'Infrequent' | 'Inactive';
