@@ -9,6 +9,7 @@ const authRoutes = require('./routes/auth');
 const analysisRoutes = require('./routes/analysis');
 const patientRoutes = require('./routes/patients');
 const visitRoutes = require('./routes/visits');
+const followUpRoutes = require('./routes/follow-ups').router;
 const runner = require('./services/analysis-runner');
 
 // extra NoSQL injection protection on the mongoose side
@@ -40,6 +41,7 @@ function rerunOnChange(req, res, next) {
 app.use('/api/auth', authRoutes);
 app.use('/api/patients', requireAuth, rerunOnChange, patientRoutes);
 app.use('/api/visits', requireAuth, rerunOnChange, visitRoutes);
+app.use('/api/follow-ups', requireAuth, followUpRoutes);
 app.use('/api', requireAuth, analysisRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
@@ -67,6 +69,7 @@ mongoose
     // run once at startup so the dashboards match the records, even if they changed
     // while the server was off (e.g. after an import)
     runner.requestRun('server start');
+    runner.scheduleDaily();
   })
   .catch((err) => {
     const code = err.codeName ? ` (${err.codeName} ${err.code})` : '';

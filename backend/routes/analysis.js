@@ -1,6 +1,7 @@
 const express = require('express');
 const Result = require('../models/result');
 const runner = require('../services/analysis-runner');
+const { withoutDismissed } = require('./follow-ups');
 
 const router = express.Router();
 
@@ -26,7 +27,9 @@ router.get('/results/:type/latest', knownType, async (req, res, next) => {
       .select('-__v')
       .lean();
     if (!result) return res.status(404).json({ error: 'No results yet, the first analysis is still running' });
-    res.json(result);
+    // follow-ups the owner removed by hand are filtered out here, so a removal shows
+    // right away without waiting for the next analysis run
+    res.json(req.params.type === 'retention' ? await withoutDismissed(result) : result);
   } catch (err) {
     next(err);
   }

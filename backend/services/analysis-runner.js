@@ -124,6 +124,19 @@ function start(reason) {
   lastJob = job;
 }
 
+/**
+ * Also run once a day (just after midnight, computer time), so patients who become due for
+ * a follow-up are listed even on days when no records change.
+ */
+function scheduleDaily() {
+  const next = new Date();
+  next.setHours(24, 5, 0, 0); // 12:05 AM tomorrow
+  setTimeout(() => {
+    requestRun('daily update');
+    scheduleDaily();
+  }, next.getTime() - Date.now());
+}
+
 /** What the dashboards show: the latest run and whether another one is waiting. */
 function status() {
   return {
@@ -132,4 +145,4 @@ function status() {
   };
 }
 
-module.exports = { ANALYSES, requestRun, status };
+module.exports = { ANALYSES, requestRun, scheduleDaily, status };

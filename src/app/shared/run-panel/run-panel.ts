@@ -27,6 +27,8 @@ const STEP_TEXT: Record<string, (s: JobStep) => string> = {
     `Built features for ${num(s['patients'])} patients: days since last visit, ` +
     'number of visits, total spend',
   k_scan: () => 'Compared 2 to 6 segments by silhouette score',
+  follow_ups: (s) =>
+    `Listed ${num(s['denture'])} denture and ${num(s['cleaning'])} cleaning follow-ups that are due`,
   kmeans: (s) =>
     `Grouped patients into ${num(s['k'])} segments with K-Means ` +
     `(silhouette score ${Number(s['silhouette']).toFixed(3)})`,

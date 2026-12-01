@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Patient = require('../models/patient');
 const Visit = require('../models/visit');
+const FollowUpDismissal = require('../models/follow-up-dismissal');
 const { nextId } = require('../models/counter');
 const { PATIENT_ID } = require('../constants/records');
 const { patientInput, intParam, escapeRegex } = require('../validation');
@@ -135,6 +136,7 @@ router.delete('/:id', validId, async (req, res, next) => {
     }
     const deleted = await Patient.deleteOne({ patient_id: req.params.id });
     if (!deleted.deletedCount) return res.status(404).json({ error: 'Patient not found' });
+    await FollowUpDismissal.deleteMany({ patient_id: req.params.id });
     res.status(204).end();
   } catch (err) {
     next(err);
